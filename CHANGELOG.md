@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.38.0](https://github.com/jessux/Banquier/compare/v1.37.0...v1.38.0) (2026-12-08)
+
+
+### Nouvelles fonctionnalités
+
+* serveur MCP stdio (comptes, transactions, catégories, budgets) ([a7619bc](https://github.com/jessux/Banquier/commit/a7619bcf4a760bb555afeb3683fa452da05acc59))
+* serveur MCP stdio pour lire et ranger les données de Banquier ([c7829da](https://github.com/jessux/Banquier/commit/c7829dad75438c12a0f2c88c02f05bc88df9d49b))
+
 ## [1.37.0](https://github.com/jessux/Banquier/compare/v1.36.0...v1.37.0) (2026-08-27)
 
 
