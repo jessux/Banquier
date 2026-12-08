@@ -6,6 +6,7 @@ import {
 } from 'recharts'
 import type { DashboardSummary, CategoryStatsGrouped, BudgetWithSpent, CategoryMonthlyPoint, Account, MerchantStats, UncategorizedSummary } from '../../../shared/types'
 import type { Page } from '../App'
+import { localDate } from '../../../shared/dates'
 
 const COLORS = ['var(--accent)', 'var(--green)', 'var(--yellow)', 'var(--red)', '#8b5cf6', '#06b6d4', '#f97316']
 
@@ -240,7 +241,7 @@ const MONTH_NAMES = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Jui
 
 function periodDates(p: Period, customStart?: string, customEnd?: string, monthOffset = 0): { startDate?: string; endDate?: string } {
   const today = new Date()
-  const fmt = (d: Date) => d.toISOString().slice(0, 10)
+  const fmt = localDate
   switch (p) {
     case 'mois': {
       const y = today.getFullYear(), m = today.getMonth() + monthOffset

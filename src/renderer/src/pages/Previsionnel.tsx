@@ -3,6 +3,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from 'recharts'
 import type { Account, RecurringExpense, RecurringSummary } from '../../../shared/types'
+import { localDate } from '../../../shared/dates'
 
 type Horizon = 3 | 6 | 12
 
@@ -79,13 +80,13 @@ export default function Previsionnel(): JSX.Element {
     for (const item of income.items) if (item.active) evts.push(...projectOccurrences(item, 1, horizonDate))
     evts.sort((a, b) => a.date.getTime() - b.date.getTime())
 
-    const chart: { date: string; balance: number }[] = [{ date: today.toISOString().slice(0, 10), balance: currentBalance }]
+    const chart: { date: string; balance: number }[] = [{ date: localDate(today), balance: currentBalance }]
     let running = currentBalance
     for (const e of evts) {
       running += e.amount
       chart.push({ date: e.date.toISOString().slice(0, 10), balance: parseFloat(running.toFixed(2)) })
     }
-    if (evts.length === 0) chart.push({ date: horizonDate.toISOString().slice(0, 10), balance: currentBalance })
+    if (evts.length === 0) chart.push({ date: localDate(horizonDate), balance: currentBalance })
 
     return { events: evts, chartData: chart, projectedBalance: running }
   }, [expenses, income, horizon, currentBalance])

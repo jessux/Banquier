@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { PeriodComparison } from '../../../shared/types'
+import { localDate } from '../../../shared/dates'
 
 type Mode = 'mois' | 'annee' | 'custom'
 
 const MONTH_NAMES = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre']
 
 function fmt(d: Date): string {
-  return d.toISOString().slice(0, 10)
+  return localDate(d)
 }
 
 function monthBounds(offset: number): { start: string; end: string; label: string } {

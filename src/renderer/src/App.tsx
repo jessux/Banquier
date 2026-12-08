@@ -17,6 +17,7 @@ import Goals from './pages/Goals'
 import OnboardingModal from './components/OnboardingModal'
 import { dismiss as dismissPowensJob, startStartupSync, usePowensJob } from './utils/powensJob'
 import type { Settings as SettingsType } from '../../shared/types'
+import { localDate } from '../../shared/dates'
 
 export type Page = 'dashboard' | 'transactions' | 'recurring' | 'patrimoine' | 'budget' | 'goals' | 'simulateur' | 'comparaison' | 'previsionnel' | 'import' | 'chat' | 'categories' | 'rules' | 'settings'
 
@@ -56,8 +57,8 @@ export default function App(): JSX.Element {
 
     // Alerte budgets dépassés ce mois-ci
     const today = new Date()
-    const startDate = new Date(today.getFullYear(), today.getMonth(), 1).toISOString().slice(0, 10)
-    const endDate = today.toISOString().slice(0, 10)
+    const startDate = localDate(new Date(today.getFullYear(), today.getMonth(), 1))
+    const endDate = localDate(today)
     window.api.getBudgetsWithSpent(startDate, endDate).then((budgets) => {
       const over = budgets.filter((b) => b.spent > b.amount)
       if (over.length > 0) {

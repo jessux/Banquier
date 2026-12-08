@@ -13,6 +13,7 @@ import type {
   DcaPlanInput
 } from '../../../shared/types'
 import TickerPicker from '../components/TickerPicker'
+import { localDate } from '../../../shared/dates'
 
 const ASSET_TYPES: { type: AssetType; label: string; icon: string }[] = [
   { type: 'immobilier', label: 'Immobilier', icon: '🏠' },
@@ -252,7 +253,7 @@ export default function Patrimoine(): JSX.Element {
     const months = histPeriod === '3m' ? 3 : histPeriod === '6m' ? 6 : 12
     const cutoff = new Date()
     cutoff.setMonth(cutoff.getMonth() - months)
-    const iso = cutoff.toISOString().slice(0, 10)
+    const iso = localDate(cutoff)
     return history.filter((h) => h.date >= iso)
   }, [summary, histPeriod])
 

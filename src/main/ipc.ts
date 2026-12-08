@@ -48,6 +48,7 @@ import type {
   CategorizationProposal,
   CategorySource
 } from '../shared/types'
+import { localDate } from '../shared/dates'
 
 
 interface StoreSchema {
@@ -624,7 +625,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('export-db', async () => {
     const win = BrowserWindow.getFocusedWindow()
     if (!win) return { success: false }
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localDate()
     const result = await dialog.showSaveDialog(win, {
       title: 'Exporter la base de données',
       defaultPath: `banquier-backup-${today}.db`,
@@ -656,7 +657,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('export-csv', async () => {
     const win = BrowserWindow.getFocusedWindow()
     if (!win) return { success: false }
-    const today = new Date().toISOString().slice(0, 10)
+    const today = localDate()
     const result = await dialog.showSaveDialog(win, {
       title: 'Exporter les transactions',
       defaultPath: `transactions-${today}.csv`,

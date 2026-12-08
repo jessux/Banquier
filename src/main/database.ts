@@ -38,6 +38,7 @@ import type {
 import { normalizeMerchant } from '../shared/merchant'
 import { lookupMerchantDictionary } from '../shared/merchantDictionary'
 import { findFuzzyCategory, type RememberedMerchant } from '../shared/categorization'
+import { localDate } from '../shared/dates'
 
 let db: Database
 let activeDbPath = ''
@@ -679,7 +680,7 @@ export function setAssetValue(id: number, value: number): void {
 /** Enregistre un instantané de la valeur nette totale pour aujourd'hui (un point/jour). */
 function snapshotNetWorth(): void {
   const row = db.get('SELECT COALESCE(SUM(value), 0) AS total FROM assets') as { total: number }
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   db.run(
     `INSERT INTO networth_snapshots (date, value) VALUES (?, ?)
      ON CONFLICT(date) DO UPDATE SET value = excluded.value`,
@@ -757,7 +758,7 @@ export function getPatrimoineSummary(): PatrimoineSummary {
 export function getMonthlyStats(months = 6, anchorEnd?: string, excludeCategories?: string[]): MonthlyStats[] {
   // Fenêtre de `months` mois calendaires se terminant au mois de `anchorEnd`
   // (par défaut le mois courant). Permet de décaler la tendance selon le filtre.
-  const anchor = anchorEnd ?? new Date().toISOString().slice(0, 10)
+  const anchor = anchorEnd ?? localDate()
   const { clause: exclClause, params: exclParams } = buildExclClause(excludeCategories)
   return db.all(
     `SELECT
@@ -919,7 +920,7 @@ export function getCategoryMonthlyHistory(category: string, months = 12): { mont
 
 export function getDashboardSummary(startDate?: string, endDate?: string, excludeCategories?: string[]): DashboardSummary {
   const today = new Date()
-  const effectiveEnd = endDate ?? today.toISOString().slice(0, 10)
+  const effectiveEnd = endDate ?? localDate(today)
 
   let effectiveStart: string
   let prevStart: string
@@ -943,11 +944,11 @@ export function getDashboardSummary(startDate?: string, endDate?: string, exclud
       `SELECT MIN(t.date) AS d FROM transactions t LEFT JOIN accounts a ON t.account_id = a.id WHERE t.is_internal = 0 ${exclClause}`,
       exclParams
     ) as { d: string | null } | undefined
-    effectiveStart = firstRow?.d ?? today.toISOString().slice(0, 7) + '-01'
+    effectiveStart = firstRow?.d ?? localDate(today).slice(0, 7) + '-01'
     const pmFirst = new Date(today.getFullYear(), today.getMonth() - 1, 1)
     const pmLast = new Date(today.getFullYear(), today.getMonth(), 0)
-    prevStart = pmFirst.toISOString().slice(0, 10)
-    prevEnd = pmLast.toISOString().slice(0, 10)
+    prevStart = localDate(pmFirst)
+    prevEnd = localDate(pmLast)
   }
 
   const periodStats = (s: string, e: string): { total_debit: number; total_credit: number } => {

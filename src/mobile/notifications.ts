@@ -2,6 +2,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { Preferences } from '@capacitor/preferences'
 import * as preferences from './preferences'
 import type { NotificationsStatus } from '../shared/types'
+import { localDate } from '../shared/dates'
 
 /**
  * Notifications système Android (barre de statut + bannière), via
@@ -187,7 +188,7 @@ export async function budgetAlert(categories: string[], overCount: number): Prom
 
   // L'alerte est calculée à chaque démarrage de l'app : sans garde, rouvrir
   // Banquier trois fois dans la journée enverrait trois fois la même notification.
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   const { value } = await Preferences.get({ key: BUDGET_LAST_KEY })
   if (value === today) return
   await Preferences.set({ key: BUDGET_LAST_KEY, value: today })

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { BudgetWithSpent } from '../../../shared/types'
+import { localDate } from '../../../shared/dates'
 
 const MONTH_NAMES = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre']
 
@@ -10,10 +11,10 @@ function monthBounds(offset: number): { startDate: string; endDate: string; labe
   const start = new Date(y, m, 1)
   const end = new Date(y, m + 1, 0)
   const isCurrentMonth = offset === 0
-  const endDate = isCurrentMonth ? today.toISOString().slice(0, 10) : end.toISOString().slice(0, 10)
+  const endDate = isCurrentMonth ? localDate(today) : localDate(end)
   const d = new Date(y, m, 1)
   return {
-    startDate: start.toISOString().slice(0, 10),
+    startDate: localDate(start),
     endDate,
     label: `${MONTH_NAMES[((m % 12) + 12) % 12]} ${d.getFullYear()}`
   }

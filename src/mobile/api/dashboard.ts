@@ -15,6 +15,7 @@ import type {
   RecurringExpense,
   RecurringSummary
 } from '../../shared/types'
+import { localDate } from '../../shared/dates'
 
 function buildExclClause(excludeCategories?: string[]): { clause: string; params: unknown[] } {
   if (!excludeCategories?.length) return { clause: '', params: [] }
@@ -43,7 +44,7 @@ export async function getMonthlyStats(
   anchorEnd?: string,
   excludeCategories?: string[]
 ): Promise<MonthlyStats[]> {
-  const anchor = anchorEnd ?? new Date().toISOString().slice(0, 10)
+  const anchor = anchorEnd ?? localDate()
   const { clause: exclClause, params: exclParams } = buildExclClause(excludeCategories)
   return all<MonthlyStats>(
     `SELECT
@@ -203,7 +204,7 @@ export async function getDashboardSummary(
   excludeCategories?: string[]
 ): Promise<DashboardSummary> {
   const today = new Date()
-  const effectiveEnd = endDate ?? today.toISOString().slice(0, 10)
+  const effectiveEnd = endDate ?? localDate(today)
 
   let effectiveStart: string
   let prevStart: string
@@ -225,11 +226,11 @@ export async function getDashboardSummary(
       `SELECT MIN(t.date) AS d FROM transactions t LEFT JOIN accounts a ON t.account_id = a.id WHERE t.is_internal = 0 ${exclClause}`,
       exclParams
     )
-    effectiveStart = firstRow?.d ?? today.toISOString().slice(0, 7) + '-01'
+    effectiveStart = firstRow?.d ?? localDate(today).slice(0, 7) + '-01'
     const pmFirst = new Date(today.getFullYear(), today.getMonth() - 1, 1)
     const pmLast = new Date(today.getFullYear(), today.getMonth(), 0)
-    prevStart = pmFirst.toISOString().slice(0, 10)
-    prevEnd = pmLast.toISOString().slice(0, 10)
+    prevStart = localDate(pmFirst)
+    prevEnd = localDate(pmLast)
   }
 
   const periodStats = async (s: string, e: string): Promise<{ total_debit: number; total_credit: number }> => {

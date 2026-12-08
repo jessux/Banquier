@@ -23,6 +23,7 @@ import type {
   UncategorizedSummary,
   NetBalance
 } from '../shared/types'
+import { localDate } from '../shared/dates'
 
 const OPENROUTER_BASE = 'https://openrouter.ai/api/v1'
 
@@ -117,7 +118,7 @@ export function buildFinancialSystemPrompt(
     .map((m) => `  - ${m.month}: dépenses ${fmt(m.total_debit)}, revenus ${fmt(m.total_credit)}`)
     .join('\n')
 
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
 
   return `Tu es l'assistant financier personnel intégré à l'application **Banquier**. Tu es expert, factuel et bienveillant, et tu analyses les finances de l'utilisateur à partir de ses relevés bancaires importés.
 
