@@ -75,7 +75,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      # Le paquet SDK `tools` (défaut de l'action) n'existe plus avec les
+      # cmdline-tools récents des runners : sdkmanager échoue. On n'installe
+      # que platform-tools, Gradle télécharge le reste.
       - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
 
       # npm ci et le téléchargement de la distribution Gradle par gradlew sont
       # tous deux sujets à des coupures réseau transitoires côté runner GitHub
