@@ -5,6 +5,7 @@ import fs from 'fs'
 import type {
   Account,
   Transaction,
+  NewTransaction,
   Import,
   Category,
   TransactionFilters,
@@ -40,7 +41,18 @@ import { lookupMerchantDictionary } from '../shared/merchantDictionary'
 import { findFuzzyCategory, type RememberedMerchant } from '../shared/categorization'
 import { localDate } from '../shared/dates'
 
-let db: Database
+// Le driver type chaque ligne en QueryResult et les paramètres en BindValues ;
+// chaque requête annonce déjà le type de ses lignes par un `as`, on assouplit donc
+// la signature ici plutôt que de doubler chacun de ces `as` d'un `unknown`.
+type Db = Omit<Database, 'all' | 'get' | 'run'> & {
+  /* eslint-disable @typescript-eslint/no-explicit-any */
+  all(sql: string, values?: unknown[]): any[]
+  get(sql: string, values?: unknown[]): any
+  /* eslint-enable @typescript-eslint/no-explicit-any */
+  run(sql: string, values?: unknown[]): ReturnType<Database['run']>
+}
+
+let db: Db
 let activeDbPath = ''
 
 export function getActiveDbPath(): string {
@@ -55,7 +67,7 @@ export function initDatabase(dbPath?: string): void {
     try { db.close() } catch { /* déjà fermée */ }
   }
   activeDbPath = dbPath ?? path.join(app.getPath('userData'), 'banquier.db')
-  db = new Database(activeDbPath)
+  db = new Database(activeDbPath) as unknown as Db
   prepareSchema()
 }
 
@@ -455,7 +467,7 @@ export function countTransactions(filters: TransactionFilters = {}): number {
 }
 
 export function insertTransactions(
-  transactions: Omit<Transaction, 'id'>[],
+  transactions: NewTransaction[],
   importId: number
 ): { imported: number; duplicates: number; insertedIds: number[] } {
   let imported = 0
@@ -1593,7 +1605,7 @@ export function restoreDb(sourcePath: string): void {
   db.exec('PRAGMA wal_checkpoint(TRUNCATE)')
   db.close()
   fs.copyFileSync(sourcePath, activeDbPath)
-  db = new Database(activeDbPath)
+  db = new Database(activeDbPath) as unknown as Db
   prepareSchema()
 }
 

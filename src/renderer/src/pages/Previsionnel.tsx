@@ -4,6 +4,7 @@ import {
 } from 'recharts'
 import type { Account, RecurringExpense, RecurringSummary } from '../../../shared/types'
 import { localDate } from '../../../shared/dates'
+import { upcomingDates } from '../utils/recurring'
 
 type Horizon = 3 | 6 | 12
 
@@ -30,33 +31,23 @@ interface ProjectedEvent {
   amount: number // signé : positif = revenu, négatif = dépense
 }
 
-/** Projette les occurrences futures d'une récurrence active, au pas de son intervalle médian, jusqu'à la date horizon. */
-function projectOccurrences(item: RecurringExpense, sign: 1 | -1, horizonDate: Date): ProjectedEvent[] {
-  const events: ProjectedEvent[] = []
-  let next = new Date(new Date(item.lastDate).getTime() + item.intervalDays * DAY_MS)
-  let guard = 0
-  while (next <= horizonDate && guard < 1000) {
-    events.push({ date: new Date(next), merchant: item.merchant, category: item.category, amount: sign * item.averageAmount })
-    next = new Date(next.getTime() + item.intervalDays * DAY_MS)
-    guard++
-  }
-  return events
-}
-
 export default function Previsionnel(): JSX.Element {
   const [accounts, setAccounts] = useState<Account[]>([])
   const [expenses, setExpenses] = useState<RecurringSummary | null>(null)
   const [income, setIncome] = useState<RecurringSummary | null>(null)
   const [loading, setLoading] = useState(true)
   const [horizon, setHorizon] = useState<Horizon>(6)
+  const [ignored, setIgnored] = useState<Set<string>>(new Set())
 
   useEffect(() => {
     setLoading(true)
     Promise.all([
       window.api.getAccounts(),
       window.api.getRecurringExpenses(),
-      window.api.getRecurringIncome()
-    ]).then(([a, e, i]) => {
+      window.api.getRecurringIncome(),
+      window.api.getSettings()
+    ]).then(([a, e, i, st]) => {
+      setIgnored(new Set(st.ignoredRecurring ?? []))
       setAccounts(a)
       setExpenses(e)
       setIncome(i)
@@ -76,8 +67,11 @@ export default function Previsionnel(): JSX.Element {
     const horizonDate = new Date(today.getTime() + horizon * 30 * DAY_MS)
 
     const evts: ProjectedEvent[] = []
-    for (const item of expenses.items) if (item.active) evts.push(...projectOccurrences(item, -1, horizonDate))
-    for (const item of income.items) if (item.active) evts.push(...projectOccurrences(item, 1, horizonDate))
+    const counted = (i: RecurringExpense): boolean => i.active && !ignored.has(i.merchant)
+    const project = (item: RecurringExpense, sign: 1 | -1): ProjectedEvent[] =>
+      upcomingDates(item, today, horizonDate).map((date) => ({ date, merchant: item.merchant, category: item.category, amount: sign * item.averageAmount }))
+    for (const item of expenses.items) if (counted(item)) evts.push(...project(item, -1))
+    for (const item of income.items) if (counted(item)) evts.push(...project(item, 1))
     evts.sort((a, b) => a.date.getTime() - b.date.getTime())
 
     const chart: { date: string; balance: number }[] = [{ date: localDate(today), balance: currentBalance }]
@@ -89,9 +83,11 @@ export default function Previsionnel(): JSX.Element {
     if (evts.length === 0) chart.push({ date: localDate(horizonDate), balance: currentBalance })
 
     return { events: evts, chartData: chart, projectedBalance: running }
-  }, [expenses, income, horizon, currentBalance])
+  }, [expenses, income, horizon, currentBalance, ignored])
 
-  const netMonthlyFlow = (income?.totalMonthlyActive ?? 0) - (expenses?.totalMonthlyActive ?? 0)
+  const monthly = (r: RecurringSummary | null): number =>
+    (r?.items ?? []).filter((i) => i.active && !ignored.has(i.merchant)).reduce((s, i) => s + i.monthlyEstimate, 0)
+  const netMonthlyFlow = monthly(income) - monthly(expenses)
 
   if (loading) {
     return (
@@ -198,7 +194,10 @@ export default function Previsionnel(): JSX.Element {
               width={95}
             />
             <Tooltip
-              formatter={(v: number) => [formatEur(v), 'Solde projeté']}
+              contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 6 }}
+              labelStyle={{ color: 'var(--text)' }}
+              itemStyle={{ color: 'var(--text)' }}
+              formatter={(v) => [formatEur(Number(v)), 'Solde projeté']}
               labelFormatter={(v) => formatDate(new Date(v))}
             />
             <Area type="stepAfter" dataKey="balance" stroke="var(--accent)" fill="url(#previGrad)" strokeWidth={2} />

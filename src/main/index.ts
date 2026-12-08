@@ -1,5 +1,6 @@
 import { app, shell, BrowserWindow } from 'electron'
 import { join } from 'path'
+import tls from 'tls'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import Store from 'electron-store'
 import { initDatabase } from './database'
@@ -15,8 +16,25 @@ let mainWindow: BrowserWindow | null = null
 if (!process.env.ELECTRON_GET_USE_PROXY) {
   process.env.ELECTRON_GET_USE_PROXY = 'true'
 }
-if (!process.env.NODE_TLS_REJECT_UNAUTHORIZED) {
+
+// Les proxys d'entreprise qui inspectent le TLS installent leur certificat racine
+// dans le magasin du système : Node lui fait confiance, comme Chromium le fait déjà.
+const nodeTls = tls as typeof tls & {
+  getCACertificates?: (type: 'default' | 'system') => string[]
+  setDefaultCACertificates?: (certs: string[]) => void
+}
+try {
+  nodeTls.setDefaultCACertificates?.([...nodeTls.getCACertificates!('default'), ...nodeTls.getCACertificates!('system')])
+} catch (err) {
+  console.error('[tls] magasin de certificats système indisponible :', err)
+}
+// Échappatoire explicite (Paramètres > Réseau) pour les proxys dont la racine
+// n'est pas dans le magasin système. Lue avant app.whenReady() : le switch
+// Chromium doit être posé avant le démarrage.
+const insecureTls = (new Store<{ settings: Settings }>().get('settings') as Settings | undefined)?.insecureTls === true
+if (insecureTls) {
   process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0'
+  app.commandLine.appendSwitch('ignore-certificate-errors')
 }
 
 // Configure Chromium proxy and SSL for net.fetch (used in llm.ts).
@@ -27,8 +45,6 @@ if (proxyUrl) {
   app.commandLine.appendSwitch('proxy-server', proxyHost)
   console.log(`[proxy] Chromium proxy set to ${proxyHost}`)
 }
-// Corporate proxies use self-signed certs — disable verification for internal network
-app.commandLine.appendSwitch('ignore-certificate-errors')
 
 // Safety net for bugs in third-party deps (e.g. nat-upnp's timeout handler)
 // that throw outside any promise chain we can catch — log instead of crashing.

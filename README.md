@@ -160,6 +160,8 @@ Test : `npm test` inclut `src/mcp/server.test.ts`, qui démarre le serveur sur u
 
 Si vous êtes sur un PC professionnel derrière un proxy, Banquier le détecte automatiquement (Internet Options / registre Windows) — aucune action requise dans la plupart des cas.
 
+Les certificats HTTPS sont vérifiés, y compris ceux d'un proxy qui inspecte le trafic : Banquier fait confiance au magasin de certificats du système, où l'entreprise installe sa racine. Si les connexions restent bloquées malgré tout, cochez **Paramètres → Réseau → Accepter les certificats HTTPS non vérifiés** puis redémarrez (à réserver à ce cas : l'option désactive une protection contre l'interception).
+
 ---
 
 ## Soutenir le projet

@@ -159,7 +159,7 @@ function CategoryModal({
                   contentStyle={{ background: 'var(--bg2)', border: '1px solid var(--border)', borderRadius: 6, fontSize: 12 }}
                   labelStyle={{ color: 'var(--text2)' }}
                   itemStyle={{ color: 'var(--text)' }}
-                  formatter={(v: number) => [v.toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }), 'Total']}
+                  formatter={(v) => [Number(v).toLocaleString('fr-FR', { style: 'currency', currency: 'EUR' }), 'Total']}
                   cursor={{ fill: 'rgba(148,163,184,0.15)' }}
                 />
                 <Bar dataKey="total" radius={[3, 3, 0, 0]}>
@@ -319,10 +319,14 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page, op
   const [topMerchants, setTopMerchants] = useState<MerchantStats[]>([])
   const [uncategorized, setUncategorized] = useState<UncategorizedSummary | null>(null)
   const [uncategorizedDismissed, setUncategorizedDismissed] = useState(false)
+  // Même total que le badge du menu et que le filtre « Sans catégorie » des
+  // transactions (revenus compris) ; le montant, lui, ne porte que sur les dépenses.
+  const [uncategorizedCount, setUncategorizedCount] = useState(0)
 
   useEffect(() => {
     window.api.getAccounts().then(setAccounts)
     window.api.getUncategorized().then(setUncategorized)
+    window.api.getCategorizationStats().then((st) => setUncategorizedCount(st.uncategorized))
   }, [])
 
   const toggleBalancesOpen = (): void => {
@@ -363,12 +367,12 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page, op
     })
   }
 
-  const handlePieClick = (data: { name: string; value: number; payload: { subcategories: { category: string; total: number }[] } }, index: number) => {
+  const handlePieClick = (data: { name?: string; value?: number; payload?: { subcategories: { category: string; total: number }[] } }, index: number) => {
     setSelectedCat({
-      name: data.name,
+      name: data.name ?? '',
       color: COLORS[index % COLORS.length],
-      total: data.value,
-      subcategories: data.payload.subcategories ?? [],
+      total: data.value ?? 0,
+      subcategories: data.payload?.subcategories ?? [],
     })
   }
 
@@ -568,7 +572,7 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page, op
         </div>
       )}
 
-      {uncategorized && uncategorized.count > 0 && !uncategorizedDismissed && (
+      {uncategorized && uncategorizedCount > 0 && !uncategorizedDismissed && (
         <div
           className="card"
           style={{
@@ -579,10 +583,10 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page, op
           <span style={{ fontSize: 22 }}>🏷️</span>
           <div style={{ flex: 1 }}>
             <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--yellow)' }}>
-              {uncategorized.count} transaction{uncategorized.count > 1 ? 's' : ''} sans catégorie
+              {uncategorizedCount} transaction{uncategorizedCount > 1 ? 's' : ''} sans catégorie
             </div>
             <div style={{ fontSize: 12, color: 'var(--text2)', marginTop: 2 }}>
-              {formatEur(uncategorized.total)} au total — catégorisez-les pour affiner vos statistiques.
+              {uncategorized.count > 0 && `Dont ${formatEur(uncategorized.total)} de dépenses — `}catégorisez-les pour affiner vos statistiques.
             </div>
           </div>
           <button
@@ -663,12 +667,12 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page, op
           <div className="card-value positive">{formatEur(summary.periodCredit)}</div>
         </div>
         <div className="card">
-          <div className="card-title">Solde estimé</div>
+          <div className="card-title">Épargne nette</div>
           <div className={`card-value ${summary.periodCredit - summary.periodDebit >= 0 ? 'positive' : 'negative'}`}>
             {formatEur(summary.periodCredit - summary.periodDebit)}
           </div>
           <div className="text-muted text-sm" style={{ marginTop: 6 }}>
-            {summary.totalTransactions} transactions au total
+            Revenus − dépenses de la période
           </div>
         </div>
       </div>
@@ -699,7 +703,7 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page, op
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
               <XAxis dataKey="month" stroke="var(--text2)" tick={{ fontSize: 11 }} tickFormatter={monthTick} />
               <YAxis stroke="var(--text2)" tick={{ fontSize: 11 }} tickFormatter={(v) => `${v}€`} />
-              <Tooltip {...tooltipStyle} formatter={(v: number) => formatEur(v)} labelFormatter={monthTick} />
+              <Tooltip {...tooltipStyle} formatter={(v) => formatEur(Number(v))} labelFormatter={(l) => monthTick(String(l))} />
               <Legend wrapperStyle={{ fontSize: 12 }} />
               {showHighlight && (
                 <ReferenceArea
@@ -725,7 +729,7 @@ export default function Dashboard({ onNavigate }: { onNavigate?: (page: Page, op
               <PieChart>
                 <Pie
                   data={pieData} cx="50%" cy="50%" outerRadius={80} dataKey="value"
-                  label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                  label={({ name, percent }) => `${name} ${((percent ?? 0) * 100).toFixed(0)}%`}
                   labelLine={false}
                   onClick={handlePieClick}
                   style={{ cursor: 'pointer' }}

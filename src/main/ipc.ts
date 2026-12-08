@@ -68,7 +68,7 @@ const store = new Store<StoreSchema>({
 
 export function registerIpcHandlers(): void {
   // Initialise le proxy configuré dès le démarrage
-  setConfiguredProxy(store.get('settings').proxyUrl)
+  setConfiguredProxy(store.get('settings').proxyUrl, store.get('settings').insecureTls)
   // --- Accounts ---
   ipcMain.handle('get-accounts', () => db.getAccounts())
   ipcMain.handle('rename-account', (_, id: number, name: string) => db.renameAccount(id, name))
@@ -454,7 +454,7 @@ export function registerIpcHandlers(): void {
     const current = store.get('settings')
     const merged = { ...current, ...settings }
     store.set('settings', merged)
-    setConfiguredProxy(merged.proxyUrl)
+    setConfiguredProxy(merged.proxyUrl, merged.insecureTls)
   })
 
   // --- Patrimoine ---

@@ -21,7 +21,10 @@ import { localDate } from '../../shared/dates'
 
 export type Page = 'dashboard' | 'transactions' | 'recurring' | 'patrimoine' | 'budget' | 'goals' | 'simulateur' | 'comparaison' | 'previsionnel' | 'import' | 'chat' | 'categories' | 'rules' | 'settings'
 
+const BUDGET_ALERT_SEEN = 'banquier-budget-alert-seen'
+
 interface BudgetAlert {
+  key: string
   overCount: number
   overCategories: string[]
 }
@@ -61,9 +64,11 @@ export default function App(): JSX.Element {
     const endDate = localDate(today)
     window.api.getBudgetsWithSpent(startDate, endDate).then((budgets) => {
       const over = budgets.filter((b) => b.spent > b.amount)
-      if (over.length > 0) {
+      // Une fois fermé, le toast ne revient que si un nouveau budget déborde ce mois-ci.
+      const key = `${startDate}|${over.map((b) => b.category).join(',')}`
+      if (over.length > 0 && localStorage.getItem(BUDGET_ALERT_SEEN) !== key) {
         const overCategories = over.slice(0, 3).map((b) => b.category)
-        setBudgetAlert({ overCount: over.length, overCategories })
+        setBudgetAlert({ overCount: over.length, overCategories, key })
         // Doublée d'une notification système sur mobile : le toast ci-dessous
         // disparaît avec l'app, la notification reste dans la barre de statut.
         void window.api.notifications?.budgetAlert(overCategories, over.length)
@@ -78,6 +83,11 @@ export default function App(): JSX.Element {
     const timer = setTimeout(dismissPowensJob, job.result.imported > 0 ? 8000 : 3000)
     return () => clearTimeout(timer)
   }, [job.phase, job.result])
+
+  const dismissBudgetAlert = (): void => {
+    if (budgetAlert) localStorage.setItem(BUDGET_ALERT_SEEN, budgetAlert.key)
+    setBudgetAlert(null)
+  }
 
   const navigate = (p: Page, opts?: { uncategorized?: boolean }): void => {
     setPendingUncategorizedFilter(!!opts?.uncategorized)
@@ -130,19 +140,19 @@ export default function App(): JSX.Element {
       )}
       <div className="sync-toast-stack">
       {budgetAlert && (
-        <div className="sync-toast" style={{ borderColor: 'rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.08)' }}>
+        <div className="sync-toast" style={{ borderColor: 'rgba(239,68,68,0.4)', background: 'linear-gradient(rgba(239,68,68,0.08), rgba(239,68,68,0.08)), var(--bg3)' }}>
           <div className="sync-toast-icon">🎯</div>
           <div className="sync-toast-body">
             <strong style={{ color: '#ef4444' }}>Budget{budgetAlert.overCount > 1 ? 's' : ''} dépassé{budgetAlert.overCount > 1 ? 's' : ''}</strong>
             <span>{budgetAlert.overCategories.join(', ')}{budgetAlert.overCount > 3 ? ` +${budgetAlert.overCount - 3} autre(s)` : ''}</span>
             <button
               style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 12, color: '#ef4444', padding: 0, textAlign: 'left' }}
-              onClick={() => { setPage('budget'); setBudgetAlert(null) }}
+              onClick={() => { setPage('budget'); dismissBudgetAlert() }}
             >
               Voir les budgets →
             </button>
           </div>
-          <button className="sync-toast-close" onClick={() => setBudgetAlert(null)}>✕</button>
+          <button className="sync-toast-close" onClick={dismissBudgetAlert}>✕</button>
         </div>
       )}
       {syncRunning && job.message && !hideProgressToast && (
@@ -159,7 +169,7 @@ export default function App(): JSX.Element {
         </div>
       )}
       {syncError && (
-        <div className="sync-toast" style={{ borderColor: 'rgba(239,68,68,0.4)', background: 'rgba(239,68,68,0.08)' }}>
+        <div className="sync-toast" style={{ borderColor: 'rgba(239,68,68,0.4)', background: 'linear-gradient(rgba(239,68,68,0.08), rgba(239,68,68,0.08)), var(--bg3)' }}>
           <div className="sync-toast-icon">🏦</div>
           <div className="sync-toast-body">
             <strong style={{ color: '#ef4444' }}>Synchronisation Powens échouée</strong>

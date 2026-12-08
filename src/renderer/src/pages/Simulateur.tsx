@@ -555,7 +555,7 @@ export default function Simulateur(): JSX.Element {
                       width={95}
                     />
                     <Tooltip
-                      formatter={(v: number) => [euro(v), 'Capital']}
+                      formatter={(v) => [euro(Number(v)), 'Capital']}
                       labelFormatter={(v) => `Année ${v}`}
                     />
                     <Area type="monotone" dataKey="capital" stroke="var(--accent)" fill="url(#simGrad)" strokeWidth={2} />
@@ -762,7 +762,7 @@ export default function Simulateur(): JSX.Element {
                       width={95}
                     />
                     <Tooltip
-                      formatter={(v: number) => [euro(v), 'Capital restant dû']}
+                      formatter={(v) => [euro(Number(v)), 'Capital restant dû']}
                       labelFormatter={(v) => `Mois ${v}`}
                     />
                     <Area type="monotone" dataKey="remaining" stroke="var(--accent)" fill="url(#pretGrad)" strokeWidth={2} />

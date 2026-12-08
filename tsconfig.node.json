@@ -1,9 +1,9 @@
 {
-  "include": ["electron.vite.config.*", "src/main/**/*", "src/preload/**/*", "src/mcp/**/*"],
+  "include": ["electron.vite.config.*", "src/main/**/*", "src/preload/**/*", "src/mcp/**/*", "src/shared/**/*"],
   "compilerOptions": {
     "composite": true,
     "target": "ESNext",
-    "module": "CommonJS",
+    "module": "ESNext",
     "moduleResolution": "bundler",
     "strict": true,
     "skipLibCheck": true,

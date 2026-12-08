@@ -1,4 +1,4 @@
-import { autoUpdater } from 'electron-updater'
+import { autoUpdater, type UpdateInfo } from 'electron-updater'
 import { dialog, BrowserWindow, app } from 'electron'
 import path from 'path'
 import { exportDb, getActiveDbPath } from './database'
@@ -9,7 +9,7 @@ const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000 // 6 heures
 export type UpdateCheckResult =
   | { status: 'up-to-date' }
   | { status: 'available'; version: string }
-  | { status: 'downloading'; version: string }
+  | { status: 'downloading'; version?: string }
   | { status: 'error'; message: string }
 
 /**
@@ -86,7 +86,7 @@ export function initAutoUpdater(getWindow: () => BrowserWindow | null): void {
 /** Vérification manuelle déclenchée depuis les Paramètres. */
 export async function checkForUpdatesManual(): Promise<UpdateCheckResult> {
   return new Promise((resolve) => {
-    const onAvailable = (info: { version: string }): void => {
+    const onAvailable = (info: UpdateInfo): void => {
       cleanup()
       resolve({ status: 'available', version: info.version })
     }
@@ -98,9 +98,10 @@ export async function checkForUpdatesManual(): Promise<UpdateCheckResult> {
       cleanup()
       resolve({ status: 'error', message: err.message })
     }
-    const onProgress = (info: { version: string }): void => {
+    // download-progress ne porte pas de numéro de version (ProgressInfo).
+    const onProgress = (): void => {
       cleanup()
-      resolve({ status: 'downloading', version: info.version })
+      resolve({ status: 'downloading' })
     }
 
     const cleanup = (): void => {

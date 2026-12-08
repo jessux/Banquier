@@ -12,6 +12,7 @@
     "build": "electron-vite build",
     "build:win": "set \"ELECTRON_GET_USE_PROXY=true\" && set \"NODE_TLS_REJECT_UNAUTHORIZED=0\" && npm run build && electron-builder --win",
     "build:win:dir": "set \"ELECTRON_GET_USE_PROXY=true\" && set \"NODE_TLS_REJECT_UNAUTHORIZED=0\" && npm run build && electron-builder --win --dir",
+    "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit && tsc -p tsconfig.mobile.json --noEmit",
     "typecheck:mobile": "tsc -p tsconfig.mobile.json",
     "test": "vitest run",
     "test:watch": "vitest",
