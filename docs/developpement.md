@@ -77,6 +77,7 @@ src/
 │   ├── updater.ts         # Mise à jour auto + sauvegarde pré-mise à jour
 │   └── parsers/           # CSV (PapaParse) · PDF (pdf-parse)
 ├── mobile/               # Portage Capacitor (Android/iOS) — logique métier dédiée
+├── mcp/                  # Serveur MCP stdio (réutilise main/database.ts) — voir README
 ├── preload/              # Bridge contextIsolation
 ├── renderer/             # React — Dashboard, Transactions, Import, Budgets, Patrimoine, Chat…
 └── shared/               # Types partagés + parsing PDF partagé main/mobile

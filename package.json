@@ -16,7 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build:android": "electron-vite build && npx cap sync android",
-    "build:ios": "electron-vite build && npx cap sync ios"
+    "build:ios": "electron-vite build && npx cap sync ios",
+    "build:mcp": "esbuild src/mcp/server.ts --bundle --platform=node --format=cjs --packages=external --alias:electron=./src/mcp/electron-stub.ts --outfile=out/mcp/server.js"
   },
   "dependencies": {
     "@capacitor-community/sqlite": "^8.1.0",
@@ -30,6 +31,7 @@
     "@capawesome/capacitor-file-picker": "^8.0.3",
     "@langchain/core": "^1.2.1",
     "@langchain/openai": "^1.5.3",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "electron-store": "^8.2.0",
     "electron-updater": "^6.8.9",
     "https-proxy-agent": "^7.0.5",
@@ -68,6 +70,7 @@
     "electron": "^41.7.1",
     "electron-builder": "^26.15.3",
     "electron-vite": "^5.0.0",
+    "esbuild": "^0.28.1",
     "eslint": "^9.0.0",
     "patch-package": "^8.0.1",
     "react": "^18.3.1",

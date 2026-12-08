@@ -112,6 +112,50 @@ Sans clé API, tout le reste de l'application fonctionne normalement.
 
 ---
 
+## Serveur MCP (Claude et autres clients MCP)
+
+Banquier inclut un serveur [MCP](https://modelcontextprotocol.io) (transport stdio) pour qu'un assistant comme Claude lise et range vos données directement, sans piloter l'interface. Il ouvre la même base SQLite que l'application (profil actif) et **ne fait aucun appel réseau** : pas de Powens, pas d'IA, aucun paiement. Les seules écritures possibles sont la catégorie des transactions et les budgets.
+
+| Outil | Rôle |
+|---|---|
+| `list_accounts` | Comptes et soldes |
+| `list_transactions` | Recherche : texte, catégorie (parente incluant ses sous-catégories), compte, dates, montants, non catégorisées |
+| `list_categories` | Catégories `Parent > Sous-catégorie` |
+| `set_transaction_category` | Recatégorise une ou plusieurs transactions par id |
+| `categorize_by_pattern` | Recatégorise par regex (`dry_run` pour prévisualiser, `save_rule` pour créer une règle auto) |
+| `list_budgets` / `set_budget` / `delete_budget` | Plafonds mensuels par catégorie |
+| `budget_status` | Dépensé vs budget pour un mois `AAAA-MM` |
+| `list_recurring` | Dépenses récurrentes détectées |
+
+**Construire puis enregistrer le serveur** (depuis le dossier du dépôt) :
+
+```bash
+npm install
+npm run build:mcp          # produit out/mcp/server.js
+claude mcp add banquier -- node "D:/Dev/Banquier/out/mcp/server.js"
+```
+
+Ou dans un `.mcp.json` (Claude Code) / la config de Claude Desktop :
+
+```json
+{
+  "mcpServers": {
+    "banquier": {
+      "command": "node",
+      "args": ["D:/Dev/Banquier/out/mcp/server.js"]
+    }
+  }
+}
+```
+
+Variables d'environnement facultatives : `BANQUIER_DB` (chemin d'une autre base `.db`), `BANQUIER_USER_DATA` (dossier de données si différent de `%APPDATA%\banquier`).
+
+> Les modifications faites via MCP apparaissent dans l'application après rafraîchissement de la page. Évitez de modifier les mêmes données dans l'appli et via MCP au même instant : la base n'a pas de verrou inter-processus.
+
+Test : `npm test` inclut `src/mcp/server.test.ts`, qui démarre le serveur sur une base temporaire et appelle les outils.
+
+---
+
 ## Proxy d'entreprise
 
 Si vous êtes sur un PC professionnel derrière un proxy, Banquier le détecte automatiquement (Internet Options / registre Windows) — aucune action requise dans la plupart des cas.
