@@ -3,6 +3,7 @@ import type { Transaction, Account, CategorizationProposal } from '../../../shar
 import CategoryPicker from '../components/CategoryPicker'
 import { AUTO_ACCEPT_CONFIDENCE } from '../../../shared/categorization'
 import { categoryBadgeStyle, categoryCircleColor, categoryIcon } from '../utils/categoryColor'
+import { localDate } from '../../../shared/dates'
 
 const PAGE_SIZE = 75
 
@@ -387,7 +388,7 @@ export default function Transactions({ onImport, initialUncategorized }: { onImp
     const y = now.getFullYear(), m = now.getMonth() + offset
     const first = new Date(y, m, 1)
     const last = new Date(y, m + 1, 0)
-    const fmt = (d: Date) => d.toISOString().slice(0, 10)
+    const fmt = localDate
     setStartDate(fmt(first))
     setEndDate(fmt(offset === 0 ? now : last))
     setMonthOffset(offset)

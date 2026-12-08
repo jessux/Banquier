@@ -9,6 +9,7 @@ import type {
   PowensStatus
 } from '../../../shared/types'
 import type { Account } from '../../../shared/types'
+import { localDate } from '../../../shared/dates'
 
 const CURRENCIES = ['EUR', 'USD', 'CHF', 'GBP', 'CAD']
 
@@ -58,9 +59,9 @@ export default function SettingsPage(): JSX.Element {
   const [bgSync, setBgSync] = useState<BackgroundSyncStatus | null>(null)
   const [bgSyncBusy, setBgSyncBusy] = useState(false)
   const [syncMinDate, setSyncMinDate] = useState(() => {
-    const d = new Date(); d.setMonth(d.getMonth() - 1); return d.toISOString().slice(0, 10)
+    const d = new Date(); d.setMonth(d.getMonth() - 1); return localDate(d)
   })
-  const [syncMaxDate, setSyncMaxDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [syncMaxDate, setSyncMaxDate] = useState(() => localDate())
   const [powensFirstDate, setPowensFirstDate] = useState<string | null>(null)
 
   useEffect(() => {

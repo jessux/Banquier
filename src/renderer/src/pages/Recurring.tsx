@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { RecurringSummary, RecurringExpense, RecurringFrequency } from '../../../shared/types'
+import { localDate } from '../../../shared/dates'
 
 type Window = '6m' | '1a' | '2a' | 'tout'
 
@@ -25,7 +26,7 @@ function windowStartDate(w: Window): string | undefined {
   if (w === '6m') d.setMonth(d.getMonth() - 6)
   else if (w === '1a') d.setFullYear(d.getFullYear() - 1)
   else if (w === '2a') d.setFullYear(d.getFullYear() - 2)
-  return d.toISOString().slice(0, 10)
+  return localDate(d)
 }
 
 function formatEur(n: number): string {

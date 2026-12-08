@@ -11,6 +11,7 @@ import type {
   PatrimoineSummary,
   AssetTypeBreakdown
 } from '../../shared/types'
+import { localDate } from '../../shared/dates'
 
 // Port de src/main/database.ts (fonctions Patrimoine, ~lignes 437-589) vers le
 // style async utilisé partout ailleurs dans src/mobile/api/*.ts.
@@ -92,7 +93,7 @@ export async function setAssetValue(id: number, value: number): Promise<void> {
 /** Enregistre un instantané de la valeur nette totale pour aujourd'hui (un point/jour). */
 async function snapshotNetWorth(): Promise<void> {
   const row = await get<{ total: number }>('SELECT COALESCE(SUM(value), 0) AS total FROM assets')
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   await run(
     `INSERT INTO networth_snapshots (date, value) VALUES (?, ?)
      ON CONFLICT(date) DO UPDATE SET value = excluded.value`,
