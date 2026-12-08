@@ -30,6 +30,9 @@ export interface Transaction {
   merchant_key?: string | null
 }
 
+/** Transaction telle que produite par un parser ou une synchro, avant insertion. */
+export type NewTransaction = Pick<Transaction, 'account_id' | 'date' | 'description' | 'amount' | 'category' | 'import_id'>
+
 export interface Import {
   id: number
   filename: string | null
@@ -115,6 +118,11 @@ export interface Settings {
   onboardingDone?: boolean
   /** Proxy HTTP/HTTPS configuré manuellement (ex: http://proxy.entreprise.com:8080). */
   proxyUrl?: string
+  /** Désactive la vérification des certificats HTTPS (proxy d'entreprise exotique).
+   *  Désactivé par défaut : le magasin de certificats du système suffit dans la plupart des cas. */
+  insecureTls?: boolean
+  /** Marchands (clé normalisée) que l'utilisateur a exclus des récurrences. */
+  ignoredRecurring?: string[]
   /** Thème de l'interface. Par défaut : sombre. */
   theme?: 'dark' | 'light'
   /** Lance la catégorisation IA après chaque import et applique d'office les

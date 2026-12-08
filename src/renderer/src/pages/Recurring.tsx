@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { RecurringSummary, RecurringExpense, RecurringFrequency } from '../../../shared/types'
 import { localDate } from '../../../shared/dates'
+import { isSavings } from '../utils/recurring'
 
 type Window = '6m' | '1a' | '2a' | 'tout'
 
@@ -66,6 +67,18 @@ export default function Recurring(): JSX.Element {
   const [win, setWin] = useState<Window>('1a')
   const [showInactive, setShowInactive] = useState(false)
   const [expanded, setExpanded] = useState<string | null>(null)
+  const [ignored, setIgnored] = useState<Set<string>>(new Set())
+
+  useEffect(() => {
+    window.api.getSettings().then((st) => setIgnored(new Set(st.ignoredRecurring ?? [])))
+  }, [])
+
+  const toggleIgnored = (merchant: string): void => {
+    const next = new Set(ignored)
+    if (!next.delete(merchant)) next.add(merchant)
+    setIgnored(next)
+    void window.api.saveSettings({ ignoredRecurring: [...next] })
+  }
 
   useEffect(() => {
     setLoading(true)
@@ -118,11 +131,20 @@ export default function Recurring(): JSX.Element {
     )
   }
 
-  const visible = data.items.filter((i) => showInactive || i.active)
-  const activeCount = data.items.filter((i) => i.active).length
-  const upcoming = data.items
-    .filter((i) => i.active)
+  // « Comptées » : actives et non écartées par l'utilisateur. L'épargne programmée
+  // est affichée à part : elle quitte le compte, mais ce n'est pas un coût.
+  const counted = data.items.filter((i) => i.active && !ignored.has(i.merchant))
+  const visible = showInactive ? data.items : counted
+  const costMonthly = counted.filter((i) => !isSavings(i)).reduce((s, i) => s + i.monthlyEstimate, 0)
+  const savingsMonthly = counted.filter(isSavings).reduce((s, i) => s + i.monthlyEstimate, 0)
+  const subscriptionCount = counted.filter((i) => !isSavings(i)).length
+  const inactiveCount = data.items.filter((i) => !i.active).length
+  const ignoredCount = data.items.filter((i) => i.active && ignored.has(i.merchant)).length
+  // Une échéance dépassée de plus d'une semaine n'est plus « prochaine » : soit le
+  // paiement a cessé, soit ce n'était pas un abonnement.
+  const upcoming = counted
     .map((i) => ({ item: i, next: nextDueDate(i) }))
+    .filter(({ next }) => daysUntil(next) >= -7)
     .sort((a, b) => a.next.getTime() - b.next.getTime())
     .slice(0, 5)
 
@@ -136,20 +158,26 @@ export default function Recurring(): JSX.Element {
       <div className="grid-3" style={{ marginBottom: 24 }}>
         <div className="card">
           <div className="card-title">Coût mensuel récurrent</div>
-          <div className="card-value negative">{formatEur(data.totalMonthlyActive)}</div>
+          <div className="card-value negative">{formatEur(costMonthly)}</div>
           <div className="text-muted text-sm" style={{ marginTop: 6 }}>
-            {activeCount} abonnement{activeCount > 1 ? 's' : ''} actif{activeCount > 1 ? 's' : ''}
+            {subscriptionCount} abonnement{subscriptionCount > 1 ? 's' : ''} actif{subscriptionCount > 1 ? 's' : ''}
           </div>
         </div>
         <div className="card">
           <div className="card-title">Coût annuel récurrent</div>
-          <div className="card-value negative">{formatEur(data.totalYearlyActive)}</div>
+          <div className="card-value negative">{formatEur(costMonthly * 12)}</div>
+          {savingsMonthly > 0 && (
+            <div className="text-muted text-sm" style={{ marginTop: 6 }}>
+              Épargne programmée, non comptée : {formatEur(savingsMonthly)}/mois
+            </div>
+          )}
         </div>
         <div className="card">
           <div className="card-title">Récurrences détectées</div>
           <div className="card-value">{data.items.length}</div>
           <div className="text-muted text-sm" style={{ marginTop: 6 }}>
-            {data.items.length - activeCount} probablement résilié{data.items.length - activeCount > 1 ? 's' : ''}
+            {inactiveCount} probablement résiliée{inactiveCount > 1 ? 's' : ''}
+            {ignoredCount > 0 && ` · ${ignoredCount} ignorée${ignoredCount > 1 ? 's' : ''}`}
           </div>
         </div>
       </div>
@@ -186,14 +214,14 @@ export default function Recurring(): JSX.Element {
 
       <div className="flex justify-between" style={{ alignItems: 'center', marginBottom: 12 }}>
         <div className="card-title">Détail des récurrences</div>
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text2)', cursor: 'pointer' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, color: 'var(--text2)', cursor: 'pointer', whiteSpace: 'nowrap' }}>
           <input
             type="checkbox"
             checked={showInactive}
             onChange={(e) => setShowInactive(e.target.checked)}
             style={{ accentColor: 'var(--accent)' }}
           />
-          Afficher les inactives
+          Afficher les inactives et ignorées
         </label>
       </div>
 
@@ -218,6 +246,8 @@ export default function Recurring(): JSX.Element {
                 item={item}
                 expanded={expanded === item.merchant}
                 onToggle={() => setExpanded(expanded === item.merchant ? null : item.merchant)}
+                ignored={ignored.has(item.merchant)}
+                onToggleIgnored={() => toggleIgnored(item.merchant)}
               />
             ))}
           </tbody>
@@ -230,20 +260,25 @@ export default function Recurring(): JSX.Element {
 function RecurringRow({
   item,
   expanded,
-  onToggle
+  onToggle,
+  ignored,
+  onToggleIgnored
 }: {
   item: RecurringExpense
   expanded: boolean
   onToggle: () => void
+  ignored: boolean
+  onToggleIgnored: () => void
 }): JSX.Element {
   return (
     <>
-      <tr onClick={onToggle} style={{ cursor: 'pointer', opacity: item.active ? 1 : 0.55 }}>
+      <tr onClick={onToggle} style={{ cursor: 'pointer', opacity: item.active && !ignored ? 1 : 0.55 }}>
         <td>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span style={{ fontSize: 11, color: 'var(--text3)', width: 10 }}>{expanded ? '▾' : '▸'}</span>
             <span style={{ fontWeight: 600 }}>{item.merchant}</span>
             {!item.active && <span className="badge badge-warning">résilié ?</span>}
+            {ignored && <span className="badge" style={{ background: 'var(--bg3)', color: 'var(--text2)' }}>ignorée</span>}
           </div>
           <div className="text-muted text-sm" style={{ marginLeft: 18 }}>
             {item.occurrences} paiements · tous les ~{item.intervalDays} j
@@ -268,7 +303,16 @@ function RecurringRow({
             )
           })() : <span className="text-muted text-sm">—</span>}
         </td>
-        <td></td>
+        <td>
+          <button
+            className="btn btn-secondary"
+            style={{ padding: '3px 10px', fontSize: 12, whiteSpace: 'nowrap' }}
+            title={ignored ? 'Compter à nouveau cette récurrence' : "Ce n'est pas un abonnement : ne plus le compter"}
+            onClick={(e) => { e.stopPropagation(); onToggleIgnored() }}
+          >
+            {ignored ? 'Rétablir' : 'Ignorer'}
+          </button>
+        </td>
       </tr>
       {expanded && (
         <tr>

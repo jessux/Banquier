@@ -65,7 +65,7 @@ async function tryUpnpMapping(localPort: number): Promise<string | null> {
 
     const externalIp = await withTimeout(
       new Promise<string>((resolve, reject) => {
-        client.externalIp((err, ip) => (err ? reject(new Error(String(err))) : resolve(ip)))
+        client.externalIp((err, ip) => (err || !ip ? reject(new Error(String(err ?? 'IP externe absente'))) : resolve(ip)))
       }),
       6000
     )
@@ -73,7 +73,7 @@ async function tryUpnpMapping(localPort: number): Promise<string | null> {
     return externalIp
   } catch {
     if (upnpClient) {
-      try { upnpClient.destroy() } catch { /* ignore */ }
+      try { upnpClient.close() } catch { /* ignore */ }
       upnpClient = null
     }
     upnpMappedPort = 0
@@ -89,12 +89,12 @@ async function removeUpnpMapping(): Promise<void> {
   upnpMappedPort = 0
   try {
     await new Promise<void>((resolve) => {
-      client.portUnmapping({ public: port, protocol: 'TCP' } as natUpnp.PortMappingOptions, () =>
+      client.portUnmapping({ public: port, protocol: 'TCP' } as natUpnp.NewPortMappingOpts, () =>
         resolve()
       )
     })
   } finally {
-    try { client.destroy() } catch { /* ignore */ }
+    try { client.close() } catch { /* ignore */ }
   }
 }
 

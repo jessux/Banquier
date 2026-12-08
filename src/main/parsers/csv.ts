@@ -1,6 +1,6 @@
 import fs from 'fs'
 import Papa from 'papaparse'
-import type { CsvMapping, CsvPreview, Transaction } from '../../shared/types'
+import type { CsvMapping, CsvPreview, NewTransaction } from '../../shared/types'
 
 export function previewCsv(filePath: string): CsvPreview {
   // Try UTF-8 first, fall back to latin1 for French bank exports
@@ -121,7 +121,7 @@ export function parseCsvToTransactions(
   filePath: string,
   mapping: CsvMapping,
   accountId: number | null
-): Omit<Transaction, 'id'>[] {
+): NewTransaction[] {
   let content: string
   try {
     content = fs.readFileSync(filePath, { encoding: 'utf-8' })
@@ -151,7 +151,7 @@ export function parseCsvToTransactions(
   const debitIdx = mapping.debitCol ? colIndex(mapping.debitCol) : -1
   const creditIdx = mapping.creditCol ? colIndex(mapping.creditCol) : -1
 
-  const transactions: Omit<Transaction, 'id'>[] = []
+  const transactions: NewTransaction[] = []
 
   for (const row of dataRows) {
     if (row.length < 2) continue

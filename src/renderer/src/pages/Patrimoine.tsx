@@ -337,7 +337,7 @@ export default function Patrimoine(): JSX.Element {
                   <Pie data={pieData} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>
                     {pieData.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
                   </Pie>
-                  <Tooltip formatter={(v: number) => euro(v)} />
+                  <Tooltip formatter={(v) => euro(Number(v))} />
                 </PieChart>
               </ResponsiveContainer>
               <div style={{ marginTop: 8 }}>
@@ -393,7 +393,7 @@ export default function Patrimoine(): JSX.Element {
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                     <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--text2)' }} tickFormatter={(d) => d.slice(5)} />
                     <YAxis tick={{ fontSize: 11, fill: 'var(--text2)' }} tickFormatter={(v) => euro(v)} width={70} />
-                    <Tooltip formatter={(v: number) => euro(v)} />
+                    <Tooltip formatter={(v) => euro(Number(v))} />
                     <Area type="monotone" dataKey="value" stroke="var(--accent)" fill="url(#nw)" />
                   </AreaChart>
                 </ResponsiveContainer>

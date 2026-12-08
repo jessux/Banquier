@@ -8,20 +8,36 @@ interface NavItem {
   icon: string
 }
 
-const navItems: NavItem[] = [
-  { id: 'dashboard', label: 'Tableau de bord', icon: '📊' },
-  { id: 'transactions', label: 'Transactions', icon: '📋' },
-  { id: 'recurring', label: 'Récurrences', icon: '🔁' },
-  { id: 'budget', label: 'Budgets', icon: '🎯' },
-  { id: 'goals', label: 'Objectifs', icon: '🏆' },
-  { id: 'comparaison', label: 'Comparer', icon: '⚖️' },
-  { id: 'previsionnel', label: 'Prévisionnel', icon: '📈' },
-  { id: 'patrimoine', label: 'Patrimoine', icon: '💎' },
-  { id: 'simulateur', label: 'Simulateurs', icon: '🎓' },
-  { id: 'categories', label: 'Catégories', icon: '🏷️' },
-  { id: 'rules', label: 'Règles auto', icon: '⚡' },
-  { id: 'chat', label: 'Analyser avec IA', icon: '🤖' },
-  { id: 'settings', label: 'Paramètres', icon: '⚙️' }
+// Trois groupes pour qu'on retrouve une page d'un coup d'œil plutôt qu'en lisant 13 lignes.
+const navSections: { title: string; items: NavItem[] }[] = [
+  {
+    title: 'Suivi',
+    items: [
+      { id: 'dashboard', label: 'Tableau de bord', icon: '📊' },
+      { id: 'transactions', label: 'Transactions', icon: '📋' },
+      { id: 'recurring', label: 'Récurrences', icon: '🔁' },
+      { id: 'comparaison', label: 'Comparer', icon: '⚖️' },
+      { id: 'patrimoine', label: 'Patrimoine', icon: '💎' },
+      { id: 'chat', label: 'Analyser avec IA', icon: '🤖' }
+    ]
+  },
+  {
+    title: 'Planifier',
+    items: [
+      { id: 'budget', label: 'Budgets', icon: '🎯' },
+      { id: 'goals', label: 'Objectifs', icon: '🏆' },
+      { id: 'previsionnel', label: 'Prévisionnel', icon: '📈' },
+      { id: 'simulateur', label: 'Simulateurs', icon: '🎓' }
+    ]
+  },
+  {
+    title: 'Réglages',
+    items: [
+      { id: 'categories', label: 'Catégories', icon: '🏷️' },
+      { id: 'rules', label: 'Règles auto', icon: '⚡' },
+      { id: 'settings', label: 'Paramètres', icon: '⚙️' }
+    ]
+  }
 ]
 
 interface Props {
@@ -135,7 +151,9 @@ export default function Sidebar({ activePage, onNavigate }: Props): JSX.Element 
         <span>B</span>anquier
       </div>
       <div className="sidebar-nav">
-        {navItems.map((item) => (
+        {navSections.map((section) => [
+          <div key={section.title} className="nav-section">{section.title}</div>,
+          ...section.items.map((item) => (
           <button
             key={item.id}
             className={`nav-item ${activePage === item.id ? 'active' : ''}`}
@@ -156,7 +174,8 @@ export default function Sidebar({ activePage, onNavigate }: Props): JSX.Element 
               </span>
             )}
           </button>
-        ))}
+          ))
+        ])}
       </div>
 
       {/* Profile switcher */}

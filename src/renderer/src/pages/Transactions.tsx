@@ -98,6 +98,20 @@ export default function Transactions({ onImport, initialUncategorized }: { onImp
   const editRef = useRef<HTMLInputElement>(null)
   const editRefMobile = useRef<HTMLInputElement>(null)
   const patternRef = useRef<HTMLInputElement>(null)
+  const moreRef = useRef<HTMLDetailsElement>(null)
+
+  // Le menu « Plus » se referme au clic ailleurs, comme un menu natif.
+  useEffect(() => {
+    const close = (e: MouseEvent): void => {
+      if (moreRef.current?.open && !moreRef.current.contains(e.target as Node)) moreRef.current.open = false
+    }
+    document.addEventListener('mousedown', close)
+    return () => document.removeEventListener('mousedown', close)
+  }, [])
+  const fromMenu = (action: () => void) => (): void => {
+    if (moreRef.current) moreRef.current.open = false
+    action()
+  }
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
 
@@ -421,9 +435,13 @@ export default function Transactions({ onImport, initialUncategorized }: { onImp
   return (
     <div>
       <div className="page-header">
-        <h1 className="page-title">Transactions</h1>
+        <h1 className="page-title">
+          Transactions{' '}
+          <span className="text-muted" style={{ fontSize: 14, fontWeight: 400 }}>
+            {totalCount.toLocaleString('fr-FR')} résultat{totalCount > 1 ? 's' : ''}
+          </span>
+        </h1>
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <button className="btn btn-primary" onClick={onImport}>📥 Importer</button>
           {catProgress && catProgress.total > 0 && (
             <span className="text-muted text-sm">
               <span className="spinner" style={{ marginRight: 6 }} />
@@ -433,21 +451,27 @@ export default function Transactions({ onImport, initialUncategorized }: { onImp
           <button className="btn btn-secondary" onClick={() => runAiCategorization(true)} disabled={categorizing} title="Propose une catégorie (via recherche web) pour les transactions sans catégorie, à valider ensuite">
             {categorizing ? <span className="spinner" /> : '🤖'} Catégoriser non catégorisées
           </button>
-          <button className="btn btn-secondary" onClick={() => runAiCategorization(false)} disabled={categorizing}>
-            ↺ Tout recatégoriser
-          </button>
-          <button className="btn btn-secondary" onClick={checkDuplicates} disabled={checkingDuplicates}>
-            {checkingDuplicates ? <span className="spinner" /> : '🔍'} Vérifier doublons
-          </button>
-          <button
-            className="btn btn-secondary"
-            onClick={checkInternalTransfers}
-            disabled={checkingTransfers}
-            title="Repère les virements entre vos propres comptes, qui gonflent dépenses et revenus"
-          >
-            {checkingTransfers ? <span className="spinner" /> : '🔄'} Virements internes
-          </button>
-          <span className="text-muted">{totalCount} résultat{totalCount > 1 ? 's' : ''}</span>
+          <details ref={moreRef} className="menu">
+            <summary className="btn btn-secondary">
+              {checkingDuplicates || checkingTransfers ? <span className="spinner" /> : '⋯'} Plus
+            </summary>
+            <div className="menu-list">
+              <button onClick={fromMenu(() => runAiCategorization(false))} disabled={categorizing}>
+                ↺ Tout recatégoriser
+              </button>
+              <button onClick={fromMenu(checkDuplicates)} disabled={checkingDuplicates}>
+                🔍 Vérifier doublons
+              </button>
+              <button
+                onClick={fromMenu(checkInternalTransfers)}
+                disabled={checkingTransfers}
+                title="Repère les virements entre vos propres comptes, qui gonflent dépenses et revenus"
+              >
+                🔄 Virements internes
+              </button>
+            </div>
+          </details>
+          <button className="btn btn-primary" onClick={onImport}>📥 Importer</button>
         </div>
       </div>
 

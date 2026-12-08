@@ -42,6 +42,18 @@ export default function SettingsPage(): JSX.Element {
   const [mobileLoading, setMobileLoading] = useState(false)
   const [urlCopied, setUrlCopied] = useState(false)
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [models, setModels] = useState<{ id: string; name: string; free: boolean }[]>([])
+
+  // Catalogue OpenRouter (public, sans clé) pour proposer des modèles qui existent
+  // vraiment ; en cas d'échec le champ reste une saisie libre.
+  useEffect(() => {
+    fetch('https://openrouter.ai/api/v1/models')
+      .then((r) => r.json())
+      .then((j: { data?: { id: string; name: string; pricing?: { prompt?: string } }[] }) =>
+        setModels((j.data ?? []).map((m) => ({ id: m.id, name: m.name, free: Number(m.pricing?.prompt ?? 1) === 0 })))
+      )
+      .catch(() => {})
+  }, [])
 
   // Powens — l'avancement vient du job partagé, qui survit au changement de page.
   const powensJob = usePowensJob()
@@ -290,12 +302,19 @@ export default function SettingsPage(): JSX.Element {
         <div className="form-group">
           <label>Modèle</label>
           <input
+            list="openrouter-models"
             value={settings.openrouterModel}
             onChange={(e) => setSettings({ ...settings, openrouterModel: e.target.value })}
             placeholder="ex: openrouter/free"
           />
+          <datalist id="openrouter-models">
+            <option value="openrouter/free">Auto (gratuit)</option>
+            {models.map((m) => <option key={m.id} value={m.id}>{m.free ? `${m.name} · gratuit` : m.name}</option>)}
+          </datalist>
           <p className="text-muted text-sm" style={{ marginTop: 4 }}>
-            Modèles disponibles : openrouter/free, anthropic/claude-sonnet-4-6, openai/gpt-4o, google/gemini-flash-1.5
+            {models.length > 0
+              ? `Commencez à taper pour choisir parmi les ${models.length} modèles OpenRouter (« free » pour les gratuits).`
+              : 'Identifiant OpenRouter du modèle, ex : openrouter/free, anthropic/claude-haiku-4-5.'}
           </p>
         </div>
       </div>
@@ -314,6 +333,21 @@ export default function SettingsPage(): JSX.Element {
             Laisser vide pour la détection automatique. À renseigner si vous êtes derrière un proxy d'entreprise.
           </p>
         </div>
+        <label style={{ display: 'flex', gap: 8, alignItems: 'flex-start', marginTop: 14, fontSize: 13, cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={settings.insecureTls ?? false}
+            onChange={(e) => setSettings({ ...settings, insecureTls: e.target.checked })}
+            style={{ accentColor: 'var(--accent)', marginTop: 2 }}
+          />
+          <span>
+            Accepter les certificats HTTPS non vérifiés
+            <span className="text-muted text-sm" style={{ display: 'block', marginTop: 2 }}>
+              À n'activer que si votre proxy d'entreprise bloque encore les connexions : cette option désactive
+              une protection contre l'interception de vos données bancaires. Redémarrage requis.
+            </span>
+          </span>
+        </label>
       </div>
 
       {/* Préférences */}
@@ -845,7 +879,7 @@ export default function SettingsPage(): JSX.Element {
                 ? `Mise à jour disponible : v${updateResult.version} — téléchargement de l'APK lancé dans le navigateur.`
                 : `Mise à jour disponible : v${updateResult.version} — téléchargement en cours…`
             )}
-            {updateResult.status === 'downloading' && `Téléchargement de la v${updateResult.version} en cours…`}
+            {updateResult.status === 'downloading' && `Téléchargement ${updateResult.version ? `de la v${updateResult.version}` : 'de la mise à jour'} en cours…`}
             {updateResult.status === 'error' && `Erreur : ${updateResult.message}`}
           </div>
         )}

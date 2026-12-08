@@ -1,5 +1,5 @@
 {
-  "include": ["src/renderer/src/**/*", "src/preload/index.d.ts"],
+  "include": ["src/renderer/src/**/*", "src/preload/index.d.ts", "src/shared/**/*", "src/mobile/**/*", "src/main/memory.ts", "package.json"],
   "compilerOptions": {
     "composite": true,
     "target": "ESNext",
@@ -10,11 +10,6 @@
     "esModuleInterop": true,
     "resolveJsonModule": true,
     "jsx": "react-jsx",
-    "ignoreDeprecations": "6.0",
-    "baseUrl": ".",
-    "outDir": "out/renderer-types",
-    "paths": {
-      "@renderer/*": ["src/renderer/src/*"]
-    }
+    "outDir": "out/renderer-types"
   }
 }

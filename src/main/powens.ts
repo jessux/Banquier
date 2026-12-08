@@ -1,7 +1,7 @@
 import nodeFetch from 'node-fetch'
 import https from 'https'
 import { BrowserWindow } from 'electron'
-import { resolveAgent } from './proxy'
+import { resolveAgent, isInsecureTls, CERT_ERROR, CERT_HINT } from './proxy'
 
 /**
  * Intégration Powens (ex-Budget Insight / biapi) — agrégation bancaire.
@@ -70,21 +70,14 @@ async function api<T>(
       body: init.body ? JSON.stringify(init.body) : undefined
     }) as Parameters<typeof nodeFetch>[1]
 
-  const detectedAgent = await resolveAgent(targetUrl)
-  const runtimeAgent = detectedAgent ?? INSECURE_TLS_AGENT
+  const agent = (await resolveAgent(targetUrl)) ?? (isInsecureTls() ? INSECURE_TLS_AGENT : undefined)
 
   let res: Awaited<ReturnType<typeof nodeFetch>>
   try {
-    res = await nodeFetch(targetUrl, fetchOpts(runtimeAgent))
+    res = await nodeFetch(targetUrl, fetchOpts(agent))
   } catch (err: unknown) {
-    // Proxy d'entreprise avec inspection SSL : le certificat présenté n'est pas
-    // dans le bundle CA de Node.js. On retente avec rejectUnauthorized: false.
-    const code = (err as NodeJS.ErrnoException).code ?? ''
-    if (/CERT|SELF_SIGNED|UNABLE_TO_VERIFY|ENOTFOUND/i.test(code)) {
-      res = await nodeFetch(targetUrl, fetchOpts(INSECURE_TLS_AGENT))
-    } else {
-      throw err
-    }
+    if (CERT_ERROR.test((err as NodeJS.ErrnoException).code ?? '')) throw new Error(CERT_HINT, { cause: err })
+    throw err
   }
 
   if (!res.ok) {
@@ -156,7 +149,7 @@ export async function getTransactions(
   let nextPath: string | null = `/users/me/transactions?${initialParams.toString()}`
 
   while (nextPath) {
-    const json = await api<{
+    const json: { transactions: PowensTransaction[]; total: number; first_date?: string; _links?: { next?: { href: string } } } = await api<{
       transactions: PowensTransaction[]
       total: number
       first_date?: string
@@ -168,9 +161,9 @@ export async function getTransactions(
 
     if (json.first_date && !firstDate) firstDate = json.first_date
 
-    const nextHref = json._links?.next?.href
+    const nextHref: string | undefined = json._links?.next?.href
     if (nextHref) {
-      const u = new URL(nextHref)
+      const u: URL = new URL(nextHref)
       nextPath = u.pathname.replace('/2.0', '') + u.search
     } else {
       nextPath = null
