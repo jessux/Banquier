@@ -15,7 +15,7 @@ import {
 } from './llm'
 import { retrieveRelevantMemories } from './memory'
 import { AUTO_ACCEPT_CONFIDENCE, WEB_SEARCH_CONFIDENCE_THRESHOLD, groupByMerchant } from '../shared/categorization'
-import { startMobileServer, stopMobileServer, isMobileServerRunning } from './mobile-server'
+import { startMobileServer, stopMobileServer, revoquerJeton, getMobileServerInfo, type FamilleStore } from './mobile-server'
 import { checkForUpdatesManual, type UpdateCheckResult } from './updater'
 import { is } from '@electron-toolkit/utils'
 import {
@@ -46,13 +46,15 @@ import type {
   PowensStatus,
   PowensSyncResult,
   CategorizationProposal,
-  CategorySource
+  CategorySource,
+  FamilleConfig
 } from '../shared/types'
 import { localDate } from '../shared/dates'
 
 
 interface StoreSchema {
   settings: Settings
+  famille?: FamilleConfig
 }
 
 const store = new Store<StoreSchema>({
@@ -606,20 +608,19 @@ export function registerIpcHandlers(): void {
 
   // --- Mobile Server ---
   ipcMain.handle('start-mobile-server', async () => {
-    const settings = store.get('settings')
-    store.set('settings', { ...settings, mobileServerEnabled: true })
-    return startMobileServer(() => store.get('settings'))
+    const info = await startMobileServer(store as FamilleStore)
+    store.set('settings', { ...store.get('settings'), mobileServerEnabled: true })
+    return info
   })
 
   ipcMain.handle('stop-mobile-server', async () => {
     const settings = store.get('settings')
     store.set('settings', { ...settings, mobileServerEnabled: false })
     await stopMobileServer()
+    revoquerJeton(store as FamilleStore)
   })
 
-  ipcMain.handle('get-mobile-server-status', () => ({
-    running: isMobileServerRunning()
-  }))
+  ipcMain.handle('get-mobile-server-status', () => getMobileServerInfo())
 
   // --- Export ---
   ipcMain.handle('export-db', async () => {

@@ -4,7 +4,8 @@ import type {
   CsvMapping,
   Settings,
   ProfilesState,
-  CategorizationProposal
+  CategorizationProposal,
+  MobileServerInfo
 } from '../shared/types'
 
 const api = {
@@ -219,9 +220,9 @@ const api = {
   switchProfile: (id: string) => ipcRenderer.invoke('switch-profile', id) as Promise<void>,
 
   // Mobile server
-  startMobileServer: () => ipcRenderer.invoke('start-mobile-server'),
+  startMobileServer: () => ipcRenderer.invoke('start-mobile-server') as Promise<MobileServerInfo>,
   stopMobileServer: () => ipcRenderer.invoke('stop-mobile-server'),
-  getMobileServerStatus: () => ipcRenderer.invoke('get-mobile-server-status') as Promise<{ running: boolean }>
+  getMobileServerStatus: () => ipcRenderer.invoke('get-mobile-server-status') as Promise<MobileServerInfo | null>
 }
 
 if (process.contextIsolated) {

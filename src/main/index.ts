@@ -6,7 +6,7 @@ import Store from 'electron-store'
 import { initDatabase } from './database'
 import { getActiveDbPath } from './profiles'
 import { registerIpcHandlers } from './ipc'
-import { startMobileServer, stopMobileServer } from './mobile-server'
+import { startMobileServer, stopMobileServer, type FamilleStore } from './mobile-server'
 import { initAutoUpdater } from './updater'
 import type { Settings } from '../shared/types'
 
@@ -46,7 +46,7 @@ if (proxyUrl) {
   console.log(`[proxy] Chromium proxy set to ${proxyHost}`)
 }
 
-// Safety net for bugs in third-party deps (e.g. nat-upnp's timeout handler)
+// Safety net for bugs in third-party deps
 // that throw outside any promise chain we can catch — log instead of crashing.
 process.on('uncaughtException', (error) => {
   console.error('[uncaughtException]', error)
@@ -110,7 +110,7 @@ app.whenReady().then(async () => {
   const store = new Store<{ settings: Settings }>()
   const settings = store.get('settings') as Settings | undefined
   if (settings?.mobileServerEnabled) {
-    startMobileServer(() => store.get('settings') as Settings).catch(console.error)
+    startMobileServer(store as unknown as FamilleStore).catch(console.error)
   }
 
   app.on('activate', function () {
