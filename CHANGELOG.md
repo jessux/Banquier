@@ -1,5 +1,21 @@
 # Changelog
 
+## [1.39.0](https://github.com/jessux/Banquier/compare/v1.38.0...v1.39.0) (2026-12-30)
+
+
+### Nouvelles fonctionnalités
+
+* dashboard famille sur le réseau local (dépenses et liens utiles) ([f4b8255](https://github.com/jessux/Banquier/commit/f4b82559314895953d7169742df64a0ca77abbf7))
+* dashboard famille sur le réseau local (dépenses et liens utiles) ([07ad86c](https://github.com/jessux/Banquier/commit/07ad86c5e8624f51981a67afcb53dfa731da2083))
+* ergonomie (récurrences, budgets, prévisionnel, menu) et vérification HTTPS réactivée ([3c552f2](https://github.com/jessux/Banquier/commit/3c552f2273ce904933a3a85a86c4f60a77418f6a))
+* ergonomie (récurrences, budgets, prévisionnel, menu) et vérification HTTPS réactivée ([c471226](https://github.com/jessux/Banquier/commit/c47122651a9751f3ddf347eabb7368d1b554fff6))
+
+
+### Corrections de bugs
+
+* **dates:** bornes de période en date locale (budgets décalés d'un jour) ([0bb648a](https://github.com/jessux/Banquier/commit/0bb648a6f79c2e6e81f682d8e77952480ca94097))
+* **dates:** calculer les bornes de période en date locale ([b4bdb7a](https://github.com/jessux/Banquier/commit/b4bdb7a63a0647fc454582a50bb7e3d08b28308a))
+
 ## [1.38.0](https://github.com/jessux/Banquier/compare/v1.37.0...v1.38.0) (2026-12-08)
 
 
