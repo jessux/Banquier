@@ -40,6 +40,7 @@ export default function SettingsPage(): JSX.Element {
   const [editingFxRate, setEditingFxRate] = useState<{ id: number; rate: string } | null>(null)
   const [mobileServer, setMobileServer] = useState<MobileServerInfo | null>(null)
   const [mobileLoading, setMobileLoading] = useState(false)
+  const [mobileError, setMobileError] = useState('')
   const [urlCopied, setUrlCopied] = useState(false)
   const copyTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [models, setModels] = useState<{ id: string; name: string; free: boolean }[]>([])
@@ -53,6 +54,10 @@ export default function SettingsPage(): JSX.Element {
         setModels((j.data ?? []).map((m) => ({ id: m.id, name: m.name, free: Number(m.pricing?.prompt ?? 1) === 0 })))
       )
       .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    window.api.getMobileServerStatus().then(setMobileServer).catch(() => {})
   }, [])
 
   // Powens — l'avancement vient du job partagé, qui survit au changement de page.
@@ -166,14 +171,18 @@ export default function SettingsPage(): JSX.Element {
 
   const toggleMobileServer = async (): Promise<void> => {
     setMobileLoading(true)
+    setMobileError('')
     try {
       if (mobileServer) {
         await window.api.stopMobileServer()
         setMobileServer(null)
       } else {
-        const info = await window.api.startMobileServer()
-        setMobileServer(info as MobileServerInfo)
+        setMobileServer(await window.api.startMobileServer())
       }
+      // Sinon « Enregistrer » réécrirait l'ancienne valeur et la page ne redémarrerait plus.
+      setSettings((s) => ({ ...s, mobileServerEnabled: !mobileServer }))
+    } catch (e) {
+      setMobileError(`Impossible de démarrer la page : ${(e as Error).message}`)
     } finally {
       setMobileLoading(false)
     }
@@ -181,8 +190,7 @@ export default function SettingsPage(): JSX.Element {
 
   const copyUrl = (): void => {
     if (!mobileServer) return
-    const urlToCopy = mobileServer.externalUrl ?? mobileServer.url
-    navigator.clipboard.writeText(urlToCopy)
+    navigator.clipboard.writeText(mobileServer.url)
     setUrlCopied(true)
     if (copyTimeoutRef.current) clearTimeout(copyTimeoutRef.current)
     copyTimeoutRef.current = setTimeout(() => setUrlCopied(false), 2000)
@@ -569,13 +577,15 @@ export default function SettingsPage(): JSX.Element {
         </div>
       )}
 
-      {/* Accès mobile */}
+      {/* Dashboard famille */}
       <div className="card" style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8 }}>
           <div>
-            <h3 style={{ marginBottom: 4 }}>Accès mobile</h3>
+            <h3 style={{ marginBottom: 4 }}>Dashboard famille</h3>
             <p className="text-muted text-sm">
-              Consultez votre tableau de bord depuis votre téléphone. UPnP ouvre automatiquement le port sur votre box pour un accès en 4G.
+              Une page web pour voir les dépenses du mois et vos liens utiles depuis n’importe quel appareil de la maison.
+              Uniquement en Wi-Fi, quand ce PC est allumé et Banquier ouvert. Elle montre des totaux par catégorie, sans
+              les opérations ni les soldes.
             </p>
           </div>
           <button
@@ -587,49 +597,26 @@ export default function SettingsPage(): JSX.Element {
             {mobileLoading ? 'Démarrage...' : mobileServer ? 'Désactiver' : 'Activer'}
           </button>
         </div>
+        {mobileError && <p className="text-sm" style={{ color: 'var(--red)' }}>{mobileError}</p>}
         {mobileServer && (
-          <div style={{ marginTop: 16 }}>
+          <div style={{ display: 'flex', gap: 20, alignItems: 'flex-start', marginTop: 16 }}>
             <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 10px',
-              borderRadius: 20, fontSize: 12, fontWeight: 600, marginBottom: 14,
-              background: mobileServer.upnpEnabled ? 'rgba(16,185,129,0.12)' : 'rgba(100,116,139,0.12)',
-              color: mobileServer.upnpEnabled ? '#059669' : 'var(--text-muted)',
-              border: `1px solid ${mobileServer.upnpEnabled ? 'rgba(16,185,129,0.3)' : 'var(--border)'}`
-            }}>
-              <span style={{ fontSize: 8 }}>●</span>
-              {mobileServer.upnpEnabled ? 'UPnP actif — accessible en 4G' : 'Wi-Fi uniquement — UPnP non disponible'}
-            </div>
-            <div style={{ display: 'flex', gap: 20, alignItems: 'flex-start' }}>
-              <div style={{
-                flexShrink: 0, background: '#fff', borderRadius: 8, padding: 8,
-                border: '1px solid var(--border)', width: 120, height: 120,
-                display: 'flex', alignItems: 'center', justifyContent: 'center'
-              }} dangerouslySetInnerHTML={{ __html: mobileServer.qrSvg }} />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <p className="text-sm" style={{ marginBottom: 8, fontWeight: 500 }}>
-                  {mobileServer.upnpEnabled
-                    ? "Scannez le QR code ou ouvrez l'URL externe (4G) :"
-                    : 'Scannez le QR code ou ouvrez cette URL sur le même réseau :'}
-                </p>
-                {mobileServer.upnpEnabled && mobileServer.externalUrl && (
-                  <>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>URL externe (4G)</div>
-                    <div style={{ background: 'var(--bg)', border: '1px solid rgba(16,185,129,0.4)', borderRadius: 6, padding: '6px 10px', fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all', marginBottom: 8, color: 'var(--text-muted)' }}>
-                      {mobileServer.externalUrl}
-                    </div>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>URL locale (Wi-Fi)</div>
-                  </>
-                )}
-                <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 6, padding: '6px 10px', fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all', marginBottom: 8, color: 'var(--text-muted)' }}>
-                  {mobileServer.url}
-                </div>
-                <button className="btn btn-secondary" style={{ fontSize: 12 }} onClick={copyUrl}>
-                  {urlCopied ? '✓ Copié' : 'Copier le lien'}
-                </button>
-                <p className="text-muted text-sm" style={{ marginTop: 8 }}>
-                  Accès en lecture seule · Session unique · Se renouvelle au redémarrage
-                </p>
+              flexShrink: 0, background: '#fff', borderRadius: 8, padding: 8,
+              border: '1px solid var(--border)', width: 140, height: 140
+            }} dangerouslySetInnerHTML={{ __html: mobileServer.qrSvg }} />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <p className="text-sm" style={{ marginBottom: 8, fontWeight: 500 }}>
+                Scannez le QR code, puis ajoutez la page à l’écran d’accueil :
+              </p>
+              <div style={{ background: 'var(--bg)', border: '1px solid var(--border)', borderRadius: 6, padding: '6px 10px', fontFamily: 'monospace', fontSize: 11, wordBreak: 'break-all', marginBottom: 8, color: 'var(--text-muted)' }}>
+                {mobileServer.url}
               </div>
+              <button className="btn btn-secondary" style={{ fontSize: 12 }} onClick={copyUrl}>
+                {urlCopied ? '✓ Copié' : 'Copier le lien'}
+              </button>
+              <p className="text-muted text-sm" style={{ marginTop: 8 }}>
+                Le lien reste valable après un redémarrage. « Désactiver » l’annule définitivement.
+              </p>
             </div>
           </div>
         )}

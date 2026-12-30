@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<title>Famille</title>
+<style>
+:root{color-scheme:light;--page:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--base:#c2c2c2;--bar:#257de0;--bar-soft:#b6d5f8;--bad:#b92b2c;--btn:#2370cd}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--page:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--base:#474747;--bar:#338ced;--bar-soft:#1757ac;--bad:#ff8a8b;--btn:#2370cd}}
+*{box-sizing:border-box;margin:0}
+body{font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--page);color:var(--ink)}
+main{max-width:760px;margin:0 auto;padding:16px 16px 48px}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--bar);outline-offset:2px}
+nav{display:flex;gap:4px;margin-bottom:20px;border-bottom:1px solid var(--grid)}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 14px;min-height:44px;color:var(--ink2);cursor:pointer}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--bar);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:12px;padding:16px;margin-bottom:16px}
+h2{font-size:15px;font-weight:600;margin-bottom:12px}
+.muted{color:var(--ink2);font-size:14px}
+.month{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.month h1{font-size:18px;font-weight:600}
+.month button{width:44px;height:44px;border:1px solid var(--grid);border-radius:10px;background:var(--surface);font-size:20px;cursor:pointer}
+.month button:disabled{opacity:.35;cursor:default}
+.hero{font-size:48px;font-weight:600;line-height:1.1;margin:8px 0 6px}
+.note{margin-top:10px;padding-top:10px;border-top:1px solid var(--grid)}
+.chart{position:relative;display:flex;align-items:flex-end;height:160px;border-bottom:1px solid var(--base);margin-top:16px}
+.chart button{flex:1;height:100%;min-width:0;padding:0;border:0;background:none;display:flex;align-items:flex-end;justify-content:center;cursor:pointer}
+.chart i{display:block;width:calc(100% - 4px);max-width:24px;background:var(--bar-soft);border-radius:4px 4px 0 0}
+.chart button[aria-pressed=true] i{background:var(--bar)}
+@media(hover:hover){.chart button:hover i{background:var(--bar)}}
+.ref{position:absolute;left:0;right:0;border-top:1.5px dashed var(--ink2);pointer-events:none}
+.cle{display:inline-block;width:22px;border-top:1.5px dashed var(--ink2);vertical-align:middle;margin-right:8px}
+.ticks{display:flex;font-size:12px;color:var(--ink2);margin-top:4px}
+.ticks span{flex:1;text-align:center}
+.cat{border-top:1px solid var(--grid)}
+h2+.cat{border-top:0}
+.cat>summary,.cat>.row{display:block;padding:12px 0;list-style:none}
+.cat>summary{cursor:pointer}
+.cat>summary::-webkit-details-marker{display:none}
+.line{display:flex;justify-content:space-between;gap:12px}
+.line b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cat>summary .nom::after{content:"›";display:inline-block;margin-left:8px;color:var(--ink2)}
+.cat[open]>summary .nom::after{transform:rotate(90deg)}
+.track{height:8px;margin:6px 0 4px}
+.track i{display:block;height:100%;min-width:2px;background:var(--bar);border-radius:0 4px 4px 0}
+.over{color:var(--bad);font-weight:600}
+.sous{padding:0 0 12px 16px;font-size:14px}
+.sous .line{padding:4px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+td,th{padding:6px 0;text-align:left;border-top:1px solid var(--grid);font-weight:400}
+td:last-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+details.chiffres{margin-top:12px}
+details.chiffres summary{cursor:pointer;padding:6px 0}
+.liens{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.lien{position:relative}
+.lien a{display:block;min-height:64px;padding:12px;border:1px solid var(--grid);border-radius:10px;color:inherit;text-decoration:none;overflow-wrap:anywhere}
+.lien a:hover{border-color:var(--bar)}
+.lien a b{display:block;font-weight:600}
+.lien a span{font-size:12px;color:var(--ink2)}
+.lien button{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;border:1px solid var(--base);background:var(--surface);cursor:pointer}
+form{display:grid;gap:12px}
+label{display:grid;gap:4px;font-size:14px}
+input{padding:10px 12px;border:1px solid var(--base);border-radius:8px;background:var(--page);font-size:16px;width:100%}
+.btn{padding:11px 16px;border-radius:8px;border:1px solid var(--base);background:var(--surface);cursor:pointer}
+.btn.main{background:var(--btn);border-color:var(--btn);color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+<main id="app"><p class="muted">Chargement…</p></main>
+<script>
+'use strict'
+const app = document.getElementById('app')
+// Le jeton arrive dans l'adresse la première fois, puis reste sur l'appareil.
+let token = location.hash.slice(1)
+try { if (token) localStorage.setItem('token', token); else token = localStorage.getItem('token') || '' } catch { /* navigation privée */ }
+
+let D, choisi, onglet = 'depenses', edition = false, erreurLien = ''
+
+// Tout passe par textContent : noms de catégories et de liens ne sont jamais interprétés comme du HTML.
+function el(tag, props, ...enfants) {
+  const n = document.createElement(tag)
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k.startsWith('on')) n[k] = v
+    else if (k === 'style') n.style.cssText = v
+    else if (v === true) n.setAttribute(k, '')
+    else if (v !== false && v != null) n.setAttribute(k, v)
+  }
+  n.append(...enfants.flat().filter((e) => e != null && e !== false))
+  return n
+}
+async function api(chemin, options) {
+  const r = await fetch(chemin, { ...options, headers: { 'x-token': token } })
+  const j = await r.json()
+  if (!r.ok) throw Object.assign(new Error(j.error), { status: r.status })
+  return j
+}
+const euros = (n) => new Intl.NumberFormat(D.locale, { style: 'currency', currency: D.currency, maximumFractionDigits: 0 }).format(n)
+const date = (m, o) => new Date(m + '-01T12:00').toLocaleDateString('fr-FR', o)
+const nomMois = (m) => date(m, { month: 'long', year: 'numeric' })
+const jour = (d) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+// Médiane des mois terminés : un gros achat isolé ne la fait pas bouger, contrairement à la moyenne.
+function habituel(valeurs) {
+  const v = valeurs.slice().sort((a, b) => a - b), k = v.length >> 1
+  return !v.length ? 0 : v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2
+}
+
+function depenses() {
+  const m = D.mois[choisi], enCours = choisi === D.mois.length - 1
+  const finis = D.mois.slice(0, -1).filter((x) => x.total > 0)
+  const normal = habituel(finis.map((x) => x.total))
+  const noms = new Set(D.budgets.map((b) => b.categorie))
+  const budget = D.budgets.filter((b) => !noms.has(b.categorie.split(' > ')[0]) || !b.categorie.includes(' > '))
+    .reduce((s, b) => s + b.montant, 0)
+  const max = Math.max(...D.mois.map((x) => x.total), normal, 1)
+  const maxCat = Math.max(...m.categories.map((c) => c.total), 1)
+  const aller = (i) => { choisi = i; rendre() }
+
+  return [
+    el('div', { class: 'month' },
+      el('button', { 'aria-label': 'Mois précédent', disabled: choisi === 0, onclick: () => aller(choisi - 1) }, '‹'),
+      el('h1', { 'aria-live': 'polite' }, nomMois(m.mois)),
+      el('button', { 'aria-label': 'Mois suivant', disabled: enCours, onclick: () => aller(choisi + 1) }, '›')),
+
+    el('section', { class: 'card' },
+      el('div', { class: 'muted' }, 'Dépenses de la famille'),
+      el('div', { class: 'hero' }, euros(m.total)),
+      budget > 0 && el('div', { class: m.total > budget ? 'over' : 'muted' },
+        m.total > budget ? `▲ ${euros(m.total - budget)} de plus que le budget (${euros(budget)})`
+          : `Reste ${euros(budget - m.total)} sur un budget de ${euros(budget)}`),
+      enCours && el('div', { class: 'muted note' }, `Mois incomplet : opérations connues jusqu’au ${jour(D.donneesAu)}.`)),
+
+    el('section', { class: 'card' },
+      el('h2', {}, 'Mois par mois'),
+      normal > 0 && el('div', { class: 'muted' }, el('span', { class: 'cle' }), `Mois habituel : ${euros(normal)}`),
+      el('div', { class: 'chart' },
+        D.mois.map((x, i) => el('button', {
+          'aria-pressed': String(i === choisi), 'aria-label': `${nomMois(x.mois)} : ${euros(x.total)}`,
+          title: `${nomMois(x.mois)} : ${euros(x.total)}`, onclick: () => aller(i)
+        }, el('i', { style: `height:${x.total / max * 100}%` }))),
+        normal > 0 && el('div', { class: 'ref', style: `bottom:${normal / max * 100}%` })),
+      el('div', { class: 'ticks', 'aria-hidden': 'true' }, D.mois.map((x) => el('span', {}, date(x.mois, { month: 'narrow' })))),
+      el('details', { class: 'chiffres' }, el('summary', { class: 'muted' }, 'Voir les chiffres'),
+        el('table', {}, el('tr', {}, el('th', { scope: 'col' }, 'Mois'), el('th', { scope: 'col' }, 'Dépenses')),
+          D.mois.slice().reverse().map((x) => el('tr', {}, el('td', {}, nomMois(x.mois)), el('td', {}, euros(x.total)))),
+          el('tr', {}, el('td', {}, 'Mois habituel (médiane)'), el('td', {}, euros(normal)))))),
+
+    el('section', { class: 'card' },
+      el('h2', {}, 'Où part l’argent'),
+      m.categories.length ? m.categories.map((c) => {
+        const b = D.budgets.find((x) => x.categorie === c.nom)
+        const repere = b ? b.montant : habituel(finis.map((x) => (x.categories.find((y) => y.nom === c.nom) || { total: 0 }).total))
+        const tete = [
+          el('div', { class: 'line' }, el('span', { class: 'nom' }, c.nom), el('b', {}, euros(c.total))),
+          el('div', { class: 'track' }, el('i', { style: `width:${c.total / maxCat * 100}%` })),
+          b && c.total > b.montant ? el('div', { class: 'over', style: 'font-size:14px' }, `▲ ${euros(c.total - b.montant)} au-dessus du budget (${euros(b.montant)})`)
+            : el('div', { class: 'muted' }, b ? `Budget ${euros(repere)}` : `D’habitude ${euros(repere)}`)]
+        // Opérations rangées dans la catégorie sans sous-catégorie : sans cette ligne, le détail ne fait pas le total.
+        const reste = c.total - c.sous.reduce((s, x) => s + x.total, 0)
+        const sous = reste >= 0.5 ? [...c.sous, { nom: 'Sans précision', total: reste }] : c.sous
+        return c.sous.length
+          ? el('details', { class: 'cat' }, el('summary', {}, tete),
+              el('div', { class: 'sous' }, sous.map((s) => el('div', { class: 'line' }, el('span', {}, s.nom), el('span', {}, euros(s.total))))))
+          : el('div', { class: 'cat' }, el('div', { class: 'row' }, tete))
+      }) : el('p', { class: 'muted' }, 'Aucune dépense ce mois-ci.')),
+
+    el('p', { class: 'muted' }, 'L’épargne et les virements entre vos comptes ne sont pas comptés.')
+  ]
+}
+
+async function enregistrer(liens) {
+  try { D.liens = await api('/api/liens', { method: 'PUT', body: JSON.stringify(liens) }); erreurLien = ''; rendre(); return true }
+  catch (e) { erreurLien = e.status ? e.message : 'Enregistrement impossible : le PC ne répond pas.'; rendre(); return false }
+}
+let brouillon = {}
+function liens() {
+  const groupes = [...new Set(D.liens.map((l) => l.groupe))]
+  const champ = (nom, libelle, props) => el('label', {}, libelle,
+    el('input', { name: nom, required: true, maxlength: '60', value: brouillon[nom] || '', oninput: (e) => { brouillon[nom] = e.target.value }, ...props }))
+  return [
+    groupes.map((g) => el('section', { class: 'card' }, el('h2', {}, g),
+      el('div', { class: 'liens' }, D.liens.filter((l) => l.groupe === g).map((l) => el('div', { class: 'lien' },
+        el('a', { href: l.url, target: '_blank', rel: 'noopener noreferrer' }, el('b', {}, l.nom), el('span', {}, new URL(l.url).hostname.replace(/^www\./, ''))),
+        edition && el('button', { 'aria-label': `Supprimer ${l.nom}`, onclick: () => confirm(`Supprimer « ${l.nom} » ?`) && enregistrer(D.liens.filter((x) => x !== l)) }, '✕')))))),
+    edition
+      ? el('section', { class: 'card' }, el('h2', {}, 'Ajouter un lien'),
+          el('form', {
+            onsubmit: async (e) => {
+              e.preventDefault()
+              const adresse = brouillon.url.trim()
+              const nouveau = { nom: brouillon.nom, groupe: brouillon.groupe, url: /^[a-z][a-z0-9+.-]*:/i.test(adresse) ? adresse : 'https://' + adresse }
+              const garde = brouillon
+              brouillon = {}
+              if (!(await enregistrer([...D.liens, nouveau]))) { brouillon = garde; rendre() }
+            }
+          },
+          champ('nom', 'Nom', { placeholder: 'Cantine' }),
+          champ('url', 'Adresse du site', { inputmode: 'url', autocapitalize: 'none', maxlength: '2000', placeholder: 'www.exemple.fr' }),
+          champ('groupe', 'Rubrique', { list: 'groupes', placeholder: 'Enfants et aides' }),
+          el('datalist', { id: 'groupes' }, groupes.map((g) => el('option', { value: g }))),
+          erreurLien && el('p', { class: 'over', role: 'alert' }, erreurLien),
+          el('button', { class: 'btn main' }, 'Ajouter'),
+          el('button', { class: 'btn', type: 'button', onclick: () => { edition = false; erreurLien = ''; rendre() } }, 'Terminé')))
+      : el('button', { class: 'btn', onclick: () => { edition = true; rendre() } }, 'Ajouter ou supprimer un lien')
+  ]
+}
+
+function rendre() {
+  const tab = (id, nom) => el('button', { role: 'tab', 'aria-selected': String(onglet === id), onclick: () => { onglet = id; rendre() } }, nom)
+  app.replaceChildren(el('nav', { role: 'tablist' }, tab('depenses', 'Dépenses'), tab('liens', 'Liens utiles')),
+    ...(onglet === 'depenses' ? depenses() : liens()).flat().filter(Boolean))
+}
+
+async function charger() {
+  try {
+    D = await api('/api/famille')
+  } catch (e) {
+    app.replaceChildren(el('section', { class: 'card' },
+      el('h2', {}, e.status === 401 ? 'Ce lien n’est plus valable' : 'Impossible d’afficher la page'),
+      el('p', { class: 'muted' }, e.status === 401
+        ? 'Dans Banquier, sur le PC : Paramètres, puis « Dashboard famille ». Scannez le nouveau QR code.'
+        : 'Vérifiez que le PC est allumé et que Banquier est ouvert, puis rechargez la page.')))
+    return
+  }
+  choisi = D.mois.length - 1
+  rendre()
+}
+charger()
+</script>
+</body>
+</html>

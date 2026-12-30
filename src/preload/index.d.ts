@@ -40,7 +40,8 @@ import type {
   MerchantStats,
   UncategorizedSummary,
   PeriodComparison,
-  CategorizationProposal
+  CategorizationProposal,
+  MobileServerInfo
 } from '../shared/types'
 
 declare global {
@@ -228,9 +229,9 @@ declare global {
       switchProfile: (id: string) => Promise<void>
 
       // Mobile server
-      startMobileServer: () => Promise<unknown>
+      startMobileServer: () => Promise<MobileServerInfo>
       stopMobileServer: () => Promise<void>
-      getMobileServerStatus: () => Promise<{ running: boolean }>
+      getMobileServerStatus: () => Promise<MobileServerInfo | null>
 
       // App info & updates
       getAppVersion: () => Promise<string>

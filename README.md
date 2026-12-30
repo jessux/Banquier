@@ -56,7 +56,7 @@ Les apps de gestion de budget en ligne sont pratiques — jusqu'au jour où elle
 | 🏦 **Multi-comptes** | Courant, épargne, multi-devises avec taux de conversion saisi manuellement |
 | 📝 **Notes & Tags** | Annotez et taguez vos transactions librement |
 | 👤 **Profils** | Plusieurs profils indépendants sur une même installation, chacun avec sa propre base SQLite (ex. perso / pro) |
-| 📱 **Accès mobile web** | Mini-dashboard en lecture seule consultable depuis un téléphone via QR code (serveur local, sans passer par l'app mobile) |
+| 👨‍👩‍👧 **Dashboard famille** | Page web pour les appareils de la maison (Wi-Fi uniquement, QR code) : dépenses par mois et par catégorie, sans opérations ni soldes, et liens utiles modifiables (CAF, Ameli, cantine…) |
 | 🔒 **Vie privée** | Données stockées localement (SQLite) — IA, Powens et cotations Patrimoine sont les 3 seules fonctions qui contactent des services externes, et restent optionnelles |
 
 ---

@@ -384,9 +384,20 @@ export interface MobileServerInfo {
   url: string
   qrSvg: string
   port: number
-  upnpEnabled: boolean
-  externalUrl?: string
   running: true
+}
+
+/** Lien de l'onglet « Liens utiles » du dashboard famille. */
+export interface LienUtile {
+  groupe: string
+  nom: string
+  url: string
+}
+
+/** Stocké à côté de `settings` et non dedans : la page Paramètres réécrit tout `settings`. */
+export interface FamilleConfig {
+  token?: string
+  liens?: LienUtile[]
 }
 
 export interface ChatMessage {

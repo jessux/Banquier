@@ -72,7 +72,7 @@ src/
 │   ├── powens.ts          # OpenBanking — connexion et synchronisation
 │   ├── quotes.ts          # Cotations marché (CoinGecko, Yahoo Finance) pour le Patrimoine
 │   ├── profiles.ts        # Profils multiples (une base SQLite par profil)
-│   ├── mobile-server.ts   # Serveur d'accès mobile en lecture seule (QR code)
+│   ├── mobile-server.ts   # Dashboard famille servi sur le réseau local (page : famille.html)
 │   ├── proxy.ts           # Détection/config du proxy d'entreprise
 │   ├── updater.ts         # Mise à jour auto + sauvegarde pré-mise à jour
 │   └── parsers/           # CSV (PapaParse) · PDF (pdf-parse)

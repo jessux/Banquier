@@ -655,7 +655,7 @@ export function createMobileApi(): Window['api'] {
     // Mobile server — sans objet, l'app tourne déjà nativement sur le téléphone
     startMobileServer: notImplemented('Le serveur mobile'),
     stopMobileServer: async () => {},
-    getMobileServerStatus: async () => ({ running: false }),
+    getMobileServerStatus: async () => null,
 
     // App info & updates
     getAppVersion: async () => pkg.version,
