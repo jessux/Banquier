@@ -53,7 +53,7 @@ export function subscribe(cb: (s: PowensJobState) => void): () => void {
   cb(state)
 
   // La couche mobile pousse l'étape courante (attente banque, import, catégorisation).
-  // Sur desktop la méthode est absente : l'état se limite alors à démarré/terminé.
+  // Sur desktop elle ne sert qu'au renouvellement d'un accès bancaire.
   if (!progressUnsubscribe && window.api.onPowensProgress) {
     progressUnsubscribe = window.api.onPowensProgress((p) => {
       // Un progrès arrivé après la fin du job (ou hors job) ne doit pas ressusciter
@@ -111,9 +111,10 @@ async function run(
   }
 }
 
-export function startConnect(): Promise<void> {
+/** Avec `connectionId` : renouvelle l'accès à cette banque au lieu d'en ajouter une. */
+export function startConnect(connectionId?: number): Promise<void> {
   return run('connect', "Autorisez l'accès dans la fenêtre de votre banque…", () =>
-    window.api.powensConnect()
+    window.api.powensConnect(connectionId)
   )
 }
 

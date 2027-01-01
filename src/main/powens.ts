@@ -2,6 +2,7 @@ import nodeFetch from 'node-fetch'
 import https from 'https'
 import { BrowserWindow } from 'electron'
 import { resolveAgent, isInsecureTls, CERT_ERROR, CERT_HINT } from './proxy'
+import type { PowensConnection } from '../shared/powens'
 
 /**
  * Intégration Powens (ex-Budget Insight / biapi) — agrégation bancaire.
@@ -103,8 +104,18 @@ export async function getTempCode(creds: PowensCreds, token: string): Promise<st
   return json.code
 }
 
+export async function getConnections(creds: PowensCreds, token: string): Promise<PowensConnection[]> {
+  const json = await api<{ connections: PowensConnection[] }>(
+    creds.domain,
+    '/users/me/connections?expand=connector',
+    { token }
+  )
+  return json.connections ?? []
+}
+
 export interface PowensAccount {
   id: number
+  id_connection?: number
   name: string
   currency?: { id?: string }
   balance?: number
@@ -184,20 +195,24 @@ interface WebviewResult {
  * Ouvre le webview de connexion bancaire Powens. Si `code` est fourni, la
  * connexion est rattachée à l'utilisateur existant ; sinon un nouvel utilisateur
  * est créé et un `code` (à échanger) est renvoyé dans la redirection.
+ * Avec `connectionId`, on renouvelle l'accès à une banque déjà rattachée : le
+ * parcours /connect, lui, crée une nouvelle connexion (risque de comptes en double).
  */
 export function openConnectWebview(
   creds: PowensCreds,
   code: string | null,
-  parent?: BrowserWindow
+  parent?: BrowserWindow,
+  connectionId?: number
 ): Promise<WebviewResult> {
   const params = new URLSearchParams({
     domain: domainParam(creds.domain),
     client_id: creds.clientId,
-    redirect_uri: creds.redirectUri,
-    max_connections: '100000000000'
+    redirect_uri: creds.redirectUri
   })
+  if (connectionId) params.set('connection_id', String(connectionId))
+  else params.set('max_connections', '100000000000')
   if (code) params.set('code', code)
-  const url = `https://webview.powens.com/connect?${params.toString()}`
+  const url = `https://webview.powens.com/${connectionId ? 'fr/reconnect' : 'connect'}?${params.toString()}`
 
   return new Promise((resolve, reject) => {
     const win = new BrowserWindow({
