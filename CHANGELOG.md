@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.40.0](https://github.com/jessux/Banquier/compare/v1.39.0...v1.40.0) (2027-01-01)
+
+
+### Nouvelles fonctionnalités
+
+* signaler un accès bancaire expiré et le renouveler depuis les paramètres ([89016e1](https://github.com/jessux/Banquier/commit/89016e163c7009aae623e5845d552e9e4a5e97e8))
+* signaler un accès bancaire expiré et le renouveler depuis les paramètres ([29acf83](https://github.com/jessux/Banquier/commit/29acf83a87995286a9216f675c3bc5f093122e74))
+
 ## [1.39.0](https://github.com/jessux/Banquier/compare/v1.38.0...v1.39.0) (2026-12-30)
 
 
