@@ -178,6 +178,22 @@ export interface BackgroundSyncStatus {
 export interface PowensStatus {
   configured: boolean
   connected: boolean
+  /** État de chaque banque à la dernière synchro. Absent sur mobile. */
+  banks?: PowensBank[]
+}
+
+/** Une banque rattachée, telle que montrée dans les Paramètres. */
+export interface PowensBank {
+  id: number
+  name: string
+  /** Noms des comptes, pour distinguer deux accès à la même banque. */
+  accounts: string[]
+  /** Ce qui bloque la récupération, null si tout va bien. */
+  problem: string | null
+  /** Se reconnecter à la banque réglerait le problème. */
+  renewable: boolean
+  /** Dernière réponse de la banque (« AAAA-MM-JJ HH:MM:SS »). */
+  lastUpdate: string | null
 }
 
 /** Résultat d'une connexion/synchronisation Powens. */

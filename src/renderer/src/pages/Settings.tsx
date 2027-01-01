@@ -710,8 +710,31 @@ export default function SettingsPage(): JSX.Element {
         <div style={{ borderTop: accounts.length > 0 ? '1px solid var(--border)' : 'none', paddingTop: accounts.length > 0 ? 16 : 0, marginBottom: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
             <p className="text-sm" style={{ fontWeight: 500 }}>Agrégation Powens</p>
-            {powens.connected && <span style={{ fontSize: 12, color: 'var(--green)' }}>✓ Connecté</span>}
+            {powens.connected && (powens.banks?.some((b) => b.problem)
+              ? <span style={{ fontSize: 12, color: 'var(--yellow)' }}>⚠ Banque à vérifier</span>
+              : <span style={{ fontSize: 12, color: 'var(--green)' }}>✓ Connecté</span>)}
           </div>
+          {!!powens.banks?.length && (
+            <div style={{ marginBottom: 14 }}>
+              {powens.banks.map((b) => (
+                <div key={b.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                  <div>
+                    <span style={{ fontWeight: 500 }}>{b.name}</span>
+                    {b.accounts.length > 0 && <span className="text-muted" style={{ marginLeft: 8, fontSize: 12 }}>{b.accounts.join(', ')}</span>}
+                    <div style={{ fontSize: 12, marginTop: 2, color: b.problem ? 'var(--yellow)' : 'var(--text2)' }}>
+                      {b.problem ? `⚠ ${b.problem}` : '✓ Accès valide'}
+                      {b.lastUpdate && ` · dernières données le ${b.lastUpdate.slice(0, 10).split('-').reverse().join('/')}`}
+                    </div>
+                  </div>
+                  {b.renewable && (
+                    <button className="btn btn-primary" style={{ flexShrink: 0 }} onClick={() => void startConnect(b.id)} disabled={powensBusy}>
+                      Renouveler l’accès
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button className="btn btn-primary" onClick={connectPowens} disabled={powensBusy}>
               {powens.connected ? '+ Ajouter une banque' : 'Connecter ma banque'}
@@ -742,8 +765,8 @@ export default function SettingsPage(): JSX.Element {
             <div style={{ marginTop: 12, padding: '10px 14px', background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.35)', borderRadius: 8 }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--red)', marginBottom: 4 }}>Erreur de synchronisation</div>
               <div style={{ fontSize: 12, color: 'var(--text2)', marginBottom: 10 }}>{powensJob.error}</div>
-              <button className="btn btn-primary" style={{ fontSize: 12, padding: '4px 14px', background: 'rgba(239,68,68,0.2)', borderColor: 'rgba(239,68,68,0.5)', color: 'var(--red)' }} onClick={connectPowens} disabled={powensBusy}>
-                Reconnecter ma banque
+              <button className="btn btn-primary" style={{ fontSize: 12, padding: '4px 14px', background: 'rgba(239,68,68,0.2)', borderColor: 'rgba(239,68,68,0.5)', color: 'var(--red)' }} onClick={() => (powens.banks?.length ? syncPowens() : connectPowens())} disabled={powensBusy}>
+                {powens.banks?.length ? 'Réessayer' : 'Reconnecter ma banque'}
               </button>
             </div>
           )}
@@ -756,9 +779,12 @@ export default function SettingsPage(): JSX.Element {
                 <button className="btn btn-secondary" style={{ fontSize: 12, padding: '4px 14px' }} onClick={() => syncPowens()} disabled={powensBusy}>
                   Réessayer la récupération
                 </button>
-                <button className="btn btn-secondary" style={{ fontSize: 12, padding: '4px 14px' }} onClick={connectPowens} disabled={powensBusy}>
-                  Reconnecter ma banque
-                </button>
+                {/* Ce parcours AJOUTE une banque : inutile dès que la liste ci-dessus propose le renouvellement. */}
+                {!powens.banks?.length && (
+                  <button className="btn btn-secondary" style={{ fontSize: 12, padding: '4px 14px' }} onClick={connectPowens} disabled={powensBusy}>
+                    Reconnecter ma banque
+                  </button>
+                )}
               </div>
             </div>
           )}

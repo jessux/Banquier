@@ -5,6 +5,7 @@ import type {
   Settings,
   ProfilesState,
   CategorizationProposal,
+  PowensProgress,
   MobileServerInfo
 } from '../shared/types'
 
@@ -149,10 +150,17 @@ const api = {
 
   // Powens (agrégation bancaire)
   powensStatus: () => ipcRenderer.invoke('powens-status'),
-  powensConnect: () => ipcRenderer.invoke('powens-connect'),
+  powensConnect: (connectionId?: number) => ipcRenderer.invoke('powens-connect', connectionId),
   powensSync: (minDate?: string, maxDate?: string) => ipcRenderer.invoke('powens-sync', minDate, maxDate),
   powensDisconnect: () => ipcRenderer.invoke('powens-disconnect'),
   powensStartupSync: () => ipcRenderer.invoke('powens-startup-sync') as Promise<import('../shared/types').PowensSyncResult | null>,
+  onPowensProgress: (cb: (p: PowensProgress) => void) => {
+    const listener = (_e: unknown, p: PowensProgress): void => cb(p)
+    ipcRenderer.on('powens-progress', listener)
+    return () => {
+      ipcRenderer.removeListener('powens-progress', listener)
+    }
+  },
 
   // Patrimoine
   getAssets: () => ipcRenderer.invoke('get-assets'),

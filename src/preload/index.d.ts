@@ -172,13 +172,14 @@ declare global {
 
       // Powens
       powensStatus: () => Promise<PowensStatus>
-      powensConnect: () => Promise<PowensSyncResult>
+      /** Avec `connectionId` (desktop) : renouvelle l'accès à une banque déjà rattachée. */
+      powensConnect: (connectionId?: number) => Promise<PowensSyncResult>
       powensSync: (minDate?: string, maxDate?: string) => Promise<PowensSyncResult>
       powensDisconnect: () => Promise<void>
       powensStartupSync: () => Promise<PowensSyncResult | null>
-      /** Avancement de la synchronisation en cours. Fourni uniquement par la couche
-       *  mobile (src/mobile/window-api.ts) — sur desktop la sync est assez rapide pour
-       *  qu'un simple « Patientez… » suffise. Renvoie une fonction de désabonnement. */
+      /** Avancement de la synchronisation en cours : détaillé sur mobile
+       *  (src/mobile/window-api.ts), limité au renouvellement d'un accès sur desktop.
+       *  Renvoie une fonction de désabonnement. */
       onPowensProgress?: (cb: (progress: PowensProgress) => void) => () => void
 
       /** Notifications système. Android uniquement pour l'instant : sur desktop la

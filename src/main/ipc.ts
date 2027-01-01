@@ -28,6 +28,7 @@ import {
 import {
   initAuth,
   getTempCode,
+  getConnections,
   getAccounts as getPowensAccounts,
   getTransactions as getPowensTransactions,
   openConnectWebview,
@@ -43,6 +44,8 @@ import type {
   AssetType,
   QuoteRefreshResult,
   DcaPlan,
+  PowensBank,
+  PowensProgress,
   PowensStatus,
   PowensSyncResult,
   CategorizationProposal,
@@ -50,11 +53,14 @@ import type {
   FamilleConfig
 } from '../shared/types'
 import { localDate } from '../shared/dates'
+import { catchUpDate, toBanks, twoDaysBefore, type PowensConnection } from '../shared/powens'
 
 
 interface StoreSchema {
   settings: Settings
   famille?: FamilleConfig
+  /** État des banques à la dernière synchro (aussi lu par des scripts externes). */
+  powensBanks?: PowensBank[]
 }
 
 const store = new Store<StoreSchema>({
@@ -537,10 +543,15 @@ export function registerIpcHandlers(): void {
 
   // --- Powens (agrégation bancaire) ---
   ipcMain.handle('powens-status', (): PowensStatus => {
-    return { configured: true, connected: !!store.get('settings').powensToken }
+    return {
+      configured: true,
+      connected: !!store.get('settings').powensToken,
+      banks: store.get('powensBanks') ?? []
+    }
   })
 
-  ipcMain.handle('powens-connect', async (): Promise<PowensSyncResult> => {
+  // Avec `connectionId` : renouvelle l'accès à cette banque au lieu d'en ajouter une.
+  ipcMain.handle('powens-connect', async (event, connectionId?: number): Promise<PowensSyncResult> => {
     const creds = POWENS_CREDS
     const parent = BrowserWindow.getFocusedWindow() ?? undefined
 
@@ -552,11 +563,26 @@ export function registerIpcHandlers(): void {
       store.set('settings', { ...s, powensToken: token })
     }
 
+    const before = connectionId
+      ? (await getConnections(creds, token)).find((c) => c.id === connectionId)
+      : undefined
+    if (connectionId && !before) throw new Error("Cette banque n'est plus rattachée : ajoutez-la à nouveau.")
+
     // Webview rattaché à notre utilisateur via un code temporaire.
     const tempCode = await getTempCode(creds, token)
-    const result = await openConnectWebview(creds, tempCode, parent)
+    const result = await openConnectWebview(creds, tempCode, parent, connectionId)
     if (result.error) {
       throw new Error(result.errorDescription || `Connexion refusée (${result.error}).`)
+    }
+
+    if (before?.last_update) {
+      const progress: PowensProgress = {
+        phase: 'waiting',
+        message: 'Accès renouvelé. Votre banque prépare vos données…'
+      }
+      event.sender.send('powens-progress', progress)
+      await waitForRefresh(creds, token, before)
+      return importPowens(creds, token, twoDaysBefore(before.last_update))
     }
 
     const now = new Date()
@@ -574,6 +600,7 @@ export function registerIpcHandlers(): void {
   ipcMain.handle('powens-disconnect', () => {
     const s = store.get('settings')
     store.set('settings', { ...s, powensToken: undefined })
+    store.delete('powensBanks')
   })
 
   ipcMain.handle('powens-startup-sync', async (): Promise<PowensSyncResult | null> => {
@@ -581,9 +608,7 @@ export function registerIpcHandlers(): void {
     if (!token) return null
     try {
       const latest = db.getLatestPowensTransactionDate()
-      const minDate = latest
-        ? new Date(new Date(latest + 'T00:00:00Z').getTime() - 2 * 86400000).toISOString().slice(0, 10)
-        : undefined
+      const minDate = latest ? twoDaysBefore(latest) : undefined
       return await importPowens(POWENS_CREDS, token, minDate)
     } catch (err) {
       console.error('[powens-startup-sync]', err)
@@ -741,6 +766,17 @@ export function registerIpcHandlers(): void {
 
 // --- Helpers Powens ---
 
+/** Une fois l'accès renouvelé, Powens interroge la banque en différé : on attend que
+ *  sa date de mise à jour bouge, 3 min au plus. Au-delà, catchUpDate() rattrapera
+ *  les opérations au prochain import. */
+async function waitForRefresh(creds: PowensCreds, token: string, before: PowensConnection): Promise<void> {
+  for (let i = 0; i < 60; i++) {
+    await new Promise((r) => setTimeout(r, 3000))
+    const connections = await getConnections(creds, token).catch(() => [before])
+    if (connections.find((c) => c.id === before.id)?.last_update !== before.last_update) return
+  }
+}
+
 /** Récupère comptes + transactions Powens et les importe dans la base locale. */
 async function importPowens(
   creds: PowensCreds,
@@ -748,6 +784,17 @@ async function importPowens(
   minDate?: string,
   maxDate?: string
 ): Promise<PowensSyncResult> {
+  // État des banques, lu AVANT les transactions : une banque qui répond entre les
+  // deux sera vue comme « de retour » à l'import suivant, jamais oubliée.
+  const connections = await getConnections(creds, token).catch((err): PowensConnection[] => {
+    console.warn('[powens] lecture des connexions impossible', err)
+    return []
+  })
+  // Une période qui s'arrête dans le passé est un choix de l'utilisateur : on ne
+  // l'élargit pas, et on ne considère pas les banques comme à jour pour autant.
+  const upToNow = !maxDate || maxDate >= localDate()
+  if (upToNow) minDate = catchUpDate(minDate, store.get('powensBanks') ?? [], connections)
+
   // Powens synchronise la banque de façon asynchrone. On attend :
   //   1. qu'au moins un compte apparaisse (jusqu'à ~30 s, 10 × 3 s)
   //   2. que les transactions arrivent (jusqu'à ~60 s supplémentaires, 12 × 5 s)
@@ -790,6 +837,19 @@ async function importPowens(
     if (acc.balance != null) db.updateAccountBalance(accountId, acc.balance)
   }
 
+  const names = new Map(db.getAccounts().map((a) => [a.bank, a.name]))
+  const banks = toBanks(connections, (id) =>
+    accounts
+      .filter((a) => a.id_connection === id)
+      .map((a) => names.get(`powens:${a.id}`))
+      .filter((n): n is string => !!n)
+  )
+  const problems = banks.filter((b) => b.problem).map((b) => `${b.name} : ${b.problem}`)
+  const warning = [...new Set(problems)].join(' · ') || undefined
+  const saveBanks = (): void => {
+    if (upToNow && banks.length > 0) store.set('powensBanks', banks)
+  }
+
   const rows = transactions
     .filter((t) => !t.coming)
     .filter((t) => !excludedPowensIds.has(String(t.id_account)))
@@ -804,11 +864,15 @@ async function importPowens(
     }))
     .filter((r) => r.date && r.amount != null)
 
-  if (rows.length === 0) return { imported: 0, duplicates: 0, accounts: accounts.length, categorized: 0, firstDate }
+  if (rows.length === 0) {
+    saveBanks()
+    return { imported: 0, duplicates: 0, accounts: accounts.length, categorized: 0, firstDate, warning }
+  }
 
   const importRecord = db.createImport('Powens', rows.length)
   const withImport = rows.map((r) => ({ ...r, import_id: importRecord.id }))
   const { imported, duplicates, insertedIds } = db.insertTransactions(withImport, importRecord.id)
+  saveBanks()
 
   // On ré-applique les règles aux transactions nouvellement insérées ET à toutes
   // celles encore non catégorisées de ces comptes : Powens dédoublonne à chaque
@@ -818,7 +882,7 @@ async function importPowens(
   const targetIds = new Set<number>(insertedIds)
   for (const id of db.getUncategorizedTransactionIds(accountIds)) targetIds.add(id)
   const categorized = targetIds.size > 0 ? db.autoCategorize([...targetIds]) : 0
-  return { imported, duplicates, accounts: accounts.length, categorized, firstDate }
+  return { imported, duplicates, accounts: accounts.length, categorized, firstDate, warning }
 }
 
 // --- Helpers DCA (investissement programmé) ---

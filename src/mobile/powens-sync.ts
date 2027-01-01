@@ -7,10 +7,9 @@ import {
   getAccounts as getPowensAccounts,
   getConnections,
   getTransactions as getPowensTransactions,
-  classifyConnection,
-  connectionErrorLabel,
   type PowensCreds
 } from './powens'
+import { classifyConnection, connectionErrorLabel } from '../shared/powens'
 import type { PowensProgress, PowensSyncResult } from '../shared/types'
 
 /** Port de l'helper importPowens de src/main/ipc.ts : récupère comptes +
